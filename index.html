@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202611251449';
+const BUILD='202611251621';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -717,8 +717,12 @@ function addWord(ui,pi,wi){
   const old=S.view;S.view=pl.id;addCard(q[0].trim(),q[1].trim());S.view=old;
   save();render();
 }
+// Continues after the furthest pack you have added, so packs you skipped earlier stay skipped.
 function nextPack(){
-  for(let ui=0;ui<COURSE.length;ui++){const ps=packs(COURSE[ui]);for(let pi=0;pi<ps.length;pi++){if(!packDone(COURSE[ui].u+' Pack '+(pi+1))){addPack(ui,pi);return}}}
+  let seq=[],last=-1;
+  for(let ui=0;ui<COURSE.length;ui++){const ps=packs(COURSE[ui]);for(let pi=0;pi<ps.length;pi++){if(packDone(COURSE[ui].u+' Pack '+(pi+1)))last=seq.length;seq.push([ui,pi])}}
+  const n=seq[last+1];
+  if(n)addPack(n[0],n[1]);
 }
 let cpv=null;
 function courseView(){
