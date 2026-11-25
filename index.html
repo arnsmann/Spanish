@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202611251351';
+const BUILD='202611251449';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -1798,18 +1798,23 @@ function glNew(){
 }
 function glblanks(s){return s.split('___').length-1}
 function glcheck(){
-  if(!GL||GL.st!=='ask')return;
+  if(!GL||(GL.st!=='ask'&&GL.st!=='bad'))return;
   const it=GL.cur,n=it.a.length,vals=[];
   for(let i=0;i<n;i++){const el=$('#gl'+i);vals.push(el?el.value:'')}
   if(vals.some(v=>!v.trim()))return;
-  GL.vals=vals;
   const norm=vals.map(gNormA);
   const ok=norm.every((v,i)=>it.a[i].includes(v));
+  if(GL.st==='bad'){
+    if(ok){GL.st='fixed';GL.vals=vals;GL.again=false;try{sfx(true)}catch(e){}}
+    else{GL.again=true;GL.accent=norm.every((v,i)=>it.a[i].some(x=>gplain(x)===gplain(v)));GL.vals=[];try{sfx(false)}catch(e){}}
+    save();render();return;
+  }
+  GL.vals=vals;
   const acc=!ok&&norm.every((v,i)=>it.a[i].some(x=>gplain(x)===gplain(v)));
   const g=S.gls[it.t.id]||(S.gls[it.t.id]=[0,0]);g[0]++;
   if(ok){GL.st='ok';GL.ok++;g[1]++;delete S.glw[it.id];try{sfx(true)}catch(e){}}
   else{
-    GL.st='bad';GL.accent=acc;S.glw[it.id]=(S.glw[it.id]||0)+1;
+    GL.st='bad';GL.accent=acc;GL.again=false;GL.vals=[];S.glw[it.id]=(S.glw[it.id]||0)+1;
     const ks=Object.keys(S.glw);if(ks.length>300)delete S.glw[ks[0]];
     GL.miss.push({it:it,vals:vals});try{sfx(false)}catch(e){}
   }
@@ -1841,7 +1846,7 @@ function glKeys(){
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||tab!=='grammar'||GT.sub!=='les'||!GL||!GL.cur)return;
   e.preventDefault();
-  if(GL.st==='ask'){
+  if(GL.st==='ask'||GL.st==='bad'){
     const n=GL.cur.a.length,m=/^gl(\d)$/.exec(document.activeElement&&document.activeElement.id||'');
     if(m&&+m[1]<n-1){const nx=$('#gl'+(+m[1]+1));if(nx){nx.focus();return}}
     glcheck();
@@ -1856,7 +1861,7 @@ function glHtml(){
     return h;
   }
   if(GL&&GL.cur){
-    const it=GL.cur,done=GL.st!=='ask',n=it.a.length,parts=it.s.split('___');
+    const it=GL.cur,done=GL.st==='ok'||GL.st==='fixed',n=it.a.length,parts=it.s.split('___');
     let sent='';
     parts.forEach((x,i)=>{sent+=esc(x);if(i<parts.length-1)sent+='<span class="blk">'+(n>1?'('+(i+1)+')':'&nbsp;&nbsp;&nbsp;&nbsp;')+'</span>'});
     let h='<div class="card"><div class="prog"><i style="width:'+Math.round(GL.i/GL.n*100)+'%"></i></div><div class="mu" style="display:flex;justify-content:space-between"><span>Question '+(GL.i+1)+' of '+GL.n+'</span><span>'+GL.ok+' right</span></div>'+
@@ -1864,10 +1869,10 @@ function glHtml(){
       '<div style="font-size:21px;line-height:1.6;text-align:center;margin:10px 0 4px">'+sent+'</div>'+
       '<div class="mu" style="text-align:center">'+esc(it.de)+'</div>'+
       (it.h&&it.s.indexOf('(')<0?'<div class="mu" style="text-align:center;margin-top:4px">'+esc(it.h)+'</div>':'');
-    for(let i=0;i<n;i++)h+='<input id="gl'+i+'" '+(done?'readonly ':'')+'onfocus="GL.f=this.id" placeholder="'+(n>1?'Blank '+(i+1):'')+'" value="'+esc(GL.vals[i]||'')+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:8px">';
+    for(let i=0;i<n;i++)h+='<input id="gl'+i+'" '+(done?'readonly ':'')+'onfocus="GL.f=this.id" placeholder="'+(GL.st==='bad'?'Type the correct answer':n>1?'Blank '+(i+1):'')+'" value="'+esc(GL.vals[i]||'')+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:8px">';
     if(!done)h+=glKeys();
     if(GL.st==='ok')h+='<div class="fb ok">Correct</div>';
-    if(GL.st==='bad')h+='<div class="fb bad">'+(GL.accent?'Almost, mind the accents. ':'')+'Correct: '+esc(it.show.join(' / '))+'</div>';
+    if(GL.st==='bad')h+='<div class="fb bad">'+(GL.again?'Not quite, try again. ':GL.accent?'Almost, mind the accents. ':'')+'Correct: '+esc(it.show.join(' / '))+'<div class="mu" style="font-weight:400;margin-top:4px">Type it correctly to continue.</div></div>';
     if(done){
       h+='<div style="margin-top:10px;text-align:center">'+glSolved(it)+'</div>'+
         (it.note?'<div class="mu" style="margin-top:8px;text-align:center">'+esc(it.note)+'</div>':'')+
