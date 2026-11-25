@@ -59,6 +59,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 h1{display:flex;align-items:center;gap:10px;letter-spacing:.2px;min-height:44px}
 h1::before{content:'';width:32px;height:32px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='translate(-31.25,-178.52) scale(0.27)'%3E%3Cpath d='M153 755L149 771' stroke='%232f2a27' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M187 755L191 771' stroke='%232f2a27' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M170 760V772' stroke='%232f2a27' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='149' cy='774' r='3' fill='%23c9a24f'/%3E%3Ccircle cx='191' cy='774' r='3' fill='%23c9a24f'/%3E%3Ccircle cx='170' cy='775' r='3' fill='%23c9a24f'/%3E%3Cpath d='M143 718C138 742 147 762 170 764C193 762 202 742 197 718Z' fill='%232f2a27'/%3E%3Cpath d='M150 730C149 744 155 755 162 759' stroke='%23fff' stroke-opacity='.16' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M141 710H199L197 725Q170 732 143 725Z' fill='%23c9b27a'/%3E%3Cpath d='M142 714Q170 719 198 714M143 721Q170 727 197 721' stroke='%231c1714' stroke-opacity='.55' stroke-width='.9' fill='none'/%3E%3Cellipse cx='154' cy='718.5' rx='4' ry='2.6' fill='none' stroke='%231c1714' stroke-opacity='.7' stroke-width='.9'/%3E%3Cellipse cx='186' cy='718.5' rx='4' ry='2.6' fill='none' stroke='%231c1714' stroke-opacity='.7' stroke-width='.9'/%3E%3Cpath d='M170 714.5L174.5 719L170 723.5L165.5 719Z' fill='none' stroke='%231c1714' stroke-opacity='.75' stroke-width='.9'/%3E%3Cellipse cx='170' cy='709' rx='29' ry='6' fill='%23d6dcd8'/%3E%3Cellipse cx='170' cy='709' rx='23.5' ry='4.3' fill='%231c1714' fill-opacity='.85'/%3E%3Cellipse cx='170' cy='708.5' rx='21' ry='3.4' fill='%236f8a4a'/%3E%3Cpath d='M177 708L195 676Q198 670 205 668' stroke='%23d6dcd8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='188' cy='688' r='2.1' fill='%23d6dcd8'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 
+.blk{display:inline-block;min-width:56px;border-bottom:2px solid var(--ac);margin:0 4px;color:var(--ac);font-weight:700;text-align:center}
 .seg{display:flex;gap:6px;margin:0 0 14px}
 .seg button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-weight:600;color:var(--mu)}
 .seg button.on{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
@@ -212,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202611161158';
+const BUILD='202611251351';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -329,7 +330,7 @@ function render(){
   $('#t-grammar').className=tab==='grammar'?'on':'';
   $('#t-settings').className=tab==='settings'?'on':'';
   $('#app').innerHTML=tab==='words'?wordsView():tab==='course'?courseView():tab==='settings'?settingsView():tab==='grammar'?grammarView():(Q?quizView():homeView());
-  const f=$('#ans')||$('#re')||$('#gin');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}
+  const f=$('#ans')||$('#re')||$('#gin')||$('#gl0');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}
 }
 
 // What goes to the cloud: everything except the pasted course text.
@@ -1309,9 +1310,9 @@ function gsub(x){GT.sub=x;render()}
 
 function grammarView(){
   gcfg();
-  const sg=[['ref','Reference'],['conj','Conjugator'],['prac','Practice']];
+  const sg=[['ref','Reference'],['conj','Conjugator'],['les','Lessons'],['prac','Drill']];
   return '<h1>Grammar</h1><div class="seg">'+sg.map(s=>'<button class="'+(GT.sub===s[0]?'on':'')+'" onclick="gsub(\''+s[0]+'\')">'+s[1]+'</button>').join('')+'</div>'+
-    (GT.sub==='ref'?gRefHtml():GT.sub==='conj'?gConjHtml():gPracHtml());
+    (GT.sub==='ref'?gRefHtml():GT.sub==='conj'?gConjHtml():GT.sub==='les'?glHtml():gPracHtml());
 }
 
 // ---- reference ----
@@ -1460,6 +1461,431 @@ function gPracHtml(){
     '<button class="btn" onclick="gStart()">Start</button></div>'+
     '<div class="card"><div class="mu">All time: '+S.gs.n+' answers, '+acc+'% right'+(weak?'. '+weak+' forms to review, they come back more often.':'.')+'</div>'+(S.gs.n?'<button class="btn sec" style="margin-top:10px" onclick="gResetStats()">Reset practice stats</button>':'')+
     '<div class="mu" style="margin-top:10px">Type the full form, with accents. Reflexive verbs need the pronoun (me levanto). Negative commands can be typed with or without no. For the imperfect subjunctive, both -ra and -se forms are accepted.</div></div>';
+  return h;
+}
+
+
+// ===== Spanish lessons: fill in the blank =====
+const GL_RAW=`
+@serestar|Ser or estar|Ser is for identity, origin, profession, time, material, events and lasting traits. Estar is for location, temporary states, feelings and ongoing actions.
+Mi hermana ___ profesora.~Meine Schwester ist Lehrerin.~es~ser or estar
+Hoy ___ muy cansado.~Heute bin ich sehr müde.~estoy~ser or estar (yo)~Tiredness is a temporary state, so estar.
+¿De dónde ___ tú?~Woher kommst du?~eres~ser or estar (tú)~Origin always uses ser.
+El libro ___ sobre la mesa.~Das Buch liegt auf dem Tisch.~está~ser or estar~Location of objects uses estar.
+La fiesta ___ en mi casa.~Die Party ist bei mir zu Hause.~es~ser or estar~Events take place with ser, even though it is a location.
+Ya ___ las tres de la tarde.~Es ist schon drei Uhr nachmittags.~son~ser or estar~Time uses ser: es la una, son las dos.
+La sopa ___ fría.~Die Suppe ist kalt.~está~ser or estar~Temperature of food right now is a temporary state.
+Mi padre ___ muy alto.~Mein Vater ist sehr groß.~es~ser or estar~Physical traits use ser.
+Esta película ___ aburrida.~Dieser Film ist langweilig.~es~ser or estar~Ser aburrido means boring, estar aburrido means bored.
+Los niños ___ aburridos hoy.~Die Kinder langweilen sich heute.~están~ser or estar~Estar aburrido means bored.
+¿Dónde ___ el baño?~Wo ist die Toilette?~está~ser or estar
+La mesa ___ de madera.~Der Tisch ist aus Holz.~es~ser or estar~Material uses ser.
+Nosotros ___ estudiando ahora.~Wir lernen gerade.~estamos~ser or estar~Estar plus gerund for actions in progress.
+Madrid ___ la capital de España.~Madrid ist die Hauptstadt von Spanien.~es~ser or estar
+¿Cómo ___ tu madre? Hace tiempo que no la veo.~Wie geht es deiner Mutter? Ich habe sie lange nicht gesehen.~está~ser or estar~Asking about health or how someone is right now uses estar.
+Mañana ___ lunes.~Morgen ist Montag.~es~ser or estar~Days and dates use ser.
+Las ventanas ___ abiertas.~Die Fenster sind offen.~están~ser or estar~A resulting state uses estar.
+Tu amigo ___ muy simpático.~Dein Freund ist sehr sympathisch.~es~ser or estar~Character uses ser.
+El concierto ___ a las ocho.~Das Konzert ist um acht.~es~ser or estar~Events and their times use ser.
+@porpara|Por or para|Para looks forward: purpose, goal, recipient, deadline, destination. Por looks back or around: reason, cause, exchange, duration, movement through, means.
+Este regalo es ___ ti.~Dieses Geschenk ist für dich.~para~por or para~A recipient takes para.
+Gracias ___ tu ayuda.~Danke für deine Hilfe.~por~por or para~Thanking for something uses por.
+Estudio ___ ser médico.~Ich studiere, um Arzt zu werden.~para~por or para~Purpose with an infinitive uses para.
+Salgo a correr ___ la mañana.~Ich gehe morgens joggen.~por~por or para~Parts of the day use por.
+Necesito el informe ___ el viernes.~Ich brauche den Bericht bis Freitag.~para~por or para~Deadlines use para.
+Pagué veinte euros ___ la entrada.~Ich habe zwanzig Euro für die Eintrittskarte bezahlt.~por~por or para~Exchange or price uses por.
+Salimos ___ Madrid mañana.~Wir fahren morgen nach Madrid.~para~por or para~Destination uses para.
+Caminamos ___ el parque.~Wir laufen durch den Park.~por~por or para~Movement through a place uses por.
+Viajo mucho ___ trabajo.~Ich reise viel wegen der Arbeit.~por~por or para~Cause or reason uses por.
+Lo hice ___ ti.~Ich habe es dir zuliebe gemacht.~por~por or para~Por means for your sake, on your behalf.
+Mi hermana trabaja ___ una empresa grande.~Meine Schwester arbeitet für eine große Firma.~para~por or para~Working for an employer uses para.
+¿___ qué llegas tarde siempre?~Warum kommst du immer zu spät?~por~por or para~Por qué means why. Para qué means what for.
+Esta medicina es ___ la tos.~Dieses Medikament ist gegen Husten.~para~por or para
+Estuve en Italia ___ dos semanas.~Ich war zwei Wochen in Italien.~por~por or para~Duration uses por.
+Te llamo ___ teléfono.~Ich rufe dich per Telefon an.~por~por or para~Means of communication uses por.
+___ mí, el español es fácil.~Für mich ist Spanisch einfach.~para~por or para~Opinion uses para.
+Voy a la tienda ___ pan.~Ich gehe ins Geschäft, um Brot zu holen.~por~por or para~Going por something means to fetch it.
+@pres|Present tense|Regular verbs follow ar, er, ir endings. Many common verbs change the stem (e to ie, o to ue, e to i) or have an irregular yo form (hago, pongo, salgo, conozco).
+Yo ___ (hablar) español todos los días.~Ich spreche jeden Tag Spanisch.~hablo~hablar~hablar,pres,0
+Tú ___ (comer) mucho.~Du isst viel.~comes~comer~comer,pres,1
+Ella ___ (vivir) en Colonia.~Sie wohnt in Köln.~vive~vivir~vivir,pres,2
+Nosotros ___ (tener) dos perros.~Wir haben zwei Hunde.~tenemos~tener~tener,pres,3
+¿Tú ___ (querer) un café?~Möchtest du einen Kaffee?~quieres~querer~querer,pres,1
+Ellos ___ (poder) venir.~Sie können kommen.~pueden~poder~poder,pres,5
+Yo ___ (hacer) la cena.~Ich mache das Abendessen.~hago~hacer~hacer,pres,0
+Él ___ (decir) la verdad.~Er sagt die Wahrheit.~dice~decir~decir,pres,2
+Vosotros ___ (ir) al cine.~Ihr geht ins Kino.~vais~ir~ir,pres,4
+Yo ___ (saber) la respuesta.~Ich weiß die Antwort.~sé~saber~saber,pres,0
+Ella ___ (dormir) ocho horas.~Sie schläft acht Stunden.~duerme~dormir~dormir,pres,2
+Nosotros ___ (pensar) en ti.~Wir denken an dich.~pensamos~pensar~pensar,pres,3
+Yo ___ (conocer) a tu hermano.~Ich kenne deinen Bruder.~conozco~conocer~conocer,pres,0
+Ellos ___ (venir) mañana.~Sie kommen morgen.~vienen~venir~venir,pres,5
+Yo ___ (poner) la mesa.~Ich decke den Tisch.~pongo~poner~poner,pres,0
+¿Cuánto ___ (costar) este libro?~Wie viel kostet dieses Buch?~cuesta~costar~costar,pres,2
+@pret|Pretérito indefinido|The indefinido tells what happened and finished at a point in time. Watch irregular stems (tuve, hice, dije, vine, estuve) and spelling changes (busqué, llegué, leyó).
+Ayer yo ___ (comer) paella.~Gestern habe ich Paella gegessen.~comí~comer~comer,pret,0
+Ella ___ (hablar) con su jefe.~Sie sprach mit ihrem Chef.~habló~hablar~hablar,pret,2
+Nosotros ___ (ir) a la playa.~Wir sind zum Strand gegangen.~fuimos~ir~ir,pret,3
+Tú ___ (hacer) la tarea.~Du hast die Hausaufgaben gemacht.~hiciste~hacer~hacer,pret,1
+Ellos ___ (decir) que no.~Sie sagten nein.~dijeron~decir~decir,pret,5
+Yo ___ (tener) que irme.~Ich musste gehen.~tuve~tener~tener,pret,0
+Él ___ (poder) abrir la puerta.~Er konnte die Tür öffnen.~pudo~poder~poder,pret,2
+¿Qué ___ (pasar) anoche?~Was ist gestern Abend passiert?~pasó~pasar~pasar,pret,2
+Vosotros ___ (venir) tarde.~Ihr seid spät gekommen.~vinisteis~venir~venir,pret,4
+Yo ___ (leer) tres libros.~Ich habe drei Bücher gelesen.~leí~leer~leer,pret,0
+Ella ___ (dormir) hasta las diez.~Sie hat bis zehn Uhr geschlafen.~durmió~dormir~dormir,pret,2
+Ellos ___ (pedir) la cuenta.~Sie baten um die Rechnung.~pidieron~pedir~pedir,pret,5
+El año pasado ___ (ser) muy difícil.~Letztes Jahr war sehr schwer.~fue~ser~ser,pret,2
+Anoche yo ___ (ver) una película.~Gestern Abend habe ich einen Film gesehen.~vi~ver~ver,pret,0
+Nosotros ___ (estar) allí.~Wir waren dort.~estuvimos~estar~estar,pret,3
+Yo ___ (jugar) al tenis ayer.~Ich habe gestern Tennis gespielt.~jugué~jugar~jugar,pret,0
+Yo ___ (empezar) a estudiar en 2020.~Ich habe 2020 angefangen zu studieren.~empecé~empezar~empezar,pret,0
+@pretimpf|Indefinido or imperfecto|Indefinido is for finished events and the main story line. Imperfecto is for background, descriptions, habits and actions in progress.
+Cuando era niño, ___ (jugar) al fútbol todos los días.~Als Kind habe ich jeden Tag Fußball gespielt.~jugaba~jugar~jugar,impf,0~Repeated habit in the past, so imperfecto.
+Ayer ___ (llover) mucho.~Gestern hat es viel geregnet.~llovió~llover~llover,pret,2~A single finished event or period.
+Mientras ella ___ (cocinar), yo ___ (leer).~Während sie kochte, las ich.~cocinaba|leía~cocinar, leer~cocinar,impf,2;leer,impf,0~Two actions happening at the same time.
+___ (ser) las cinco cuando ___ (llegar, yo) a casa.~Es war fünf Uhr, als ich nach Hause kam.~eran|llegué~ser, llegar~ser,impf,5;llegar,pret,0~Time as background is imperfecto, the arrival is the event.
+De pequeño, yo ___ (vivir) en Madrid.~Als Kind habe ich in Madrid gewohnt.~vivía~vivir~vivir,impf,0
+Ayer ___ (conocer, yo) a tu hermana.~Gestern habe ich deine Schwester kennengelernt.~conocí~conocer~conocer,pret,0~Conocer in the indefinido means to meet for the first time.
+Hacía frío y ___ (llover) cuando salimos.~Es war kalt und es regnete, als wir losgingen.~llovía~llover~llover,impf,2
+Ella ___ (tener) veinte años cuando se casó.~Sie war zwanzig, als sie heiratete.~tenía~tener~tener,impf,2~Age in the past is a description.
+El sábado ___ (ir, nosotros) al cine.~Am Samstag sind wir ins Kino gegangen.~fuimos~ir~ir,pret,3
+Siempre ___ (comer, nosotros) en casa de mis abuelos.~Wir haben immer bei meinen Großeltern gegessen.~comíamos~comer~comer,impf,3
+De repente ___ (sonar) el teléfono.~Plötzlich klingelte das Telefon.~sonó~sonar~sonar,pret,2~De repente signals a sudden event.
+Mientras yo ___ (dormir), alguien ___ (llamar) a la puerta.~Während ich schlief, klopfte jemand an die Tür.~dormía|llamó~dormir, llamar~dormir,impf,0;llamar,pret,2~The background action is interrupted by an event.
+Antes ___ (fumar, él) mucho, pero lo dejó.~Früher hat er viel geraucht, aber er hat aufgehört.~fumaba~fumar~fumar,impf,2
+Ayer no ___ (poder, yo) dormir.~Gestern konnte ich nicht schlafen.~pude~poder~poder,pret,0~Poder in the indefinido means managed to, or in the negative, did not manage to.
+Cuando ___ (ver, yo) a Pedro, ___ (estar, él) muy triste.~Als ich Pedro sah, war er sehr traurig.~vi|estaba~ver, estar~ver,pret,0;estar,impf,2
+@impf|Imperfecto|Regular endings are aba for ar verbs and ía for er and ir verbs. Only three verbs are irregular: ser (era), ir (iba) and ver (veía).
+Yo ___ (ser) muy tímido de niño.~Als Kind war ich sehr schüchtern.~era~ser~ser,impf,0
+Nosotros ___ (ir) a la playa cada verano.~Wir sind jeden Sommer an den Strand gefahren.~íbamos~ir~ir,impf,3
+Ellos ___ (ver) la tele por las noches.~Sie sahen abends fern.~veían~ver~ver,impf,5
+Tú ___ (hablar) mucho en clase.~Du hast im Unterricht viel geredet.~hablabas~hablar~hablar,impf,1
+Ella ___ (vivir) cerca del mar.~Sie wohnte nahe am Meer.~vivía~vivir~vivir,impf,2
+Vosotros ___ (ser) muy buenos amigos.~Ihr wart sehr gute Freunde.~erais~ser~ser,impf,4
+Yo ___ (ir) a clase en bici.~Ich fuhr mit dem Rad zur Schule.~iba~ir~ir,impf,0
+Mi abuela ___ (hacer) pan casero.~Meine Oma machte selbstgebackenes Brot.~hacía~hacer~hacer,impf,2
+Nosotros ___ (jugar) en la calle.~Wir spielten auf der Straße.~jugábamos~jugar~jugar,impf,3
+¿Qué ___ (hacer) tú de pequeño los domingos?~Was hast du als Kind sonntags gemacht?~hacías~hacer~hacer,impf,1
+Ellos ___ (tener) un perro.~Sie hatten einen Hund.~tenían~tener~tener,impf,5
+Yo ___ (leer) mucho de joven.~Als Jugendlicher habe ich viel gelesen.~leía~leer~leer,impf,0
+@perf|Pretérito perfecto|Form it with haber (he, has, ha, hemos, habéis, han) plus the participle. Irregular participles: hecho, dicho, visto, puesto, escrito, abierto, vuelto, roto.
+Yo ya ___ (comer).~Ich habe schon gegessen.~he comido~comer~comer,perf,0
+¿___ (tú, ver) la nueva serie?~Hast du die neue Serie gesehen?~has visto~ver~ver,perf,1
+Nosotros nunca ___ (estar) en Perú.~Wir waren noch nie in Peru.~hemos estado~estar~estar,perf,3
+Ella ya ___ (hacer) la tarea.~Sie hat die Hausaufgaben schon gemacht.~ha hecho~hacer~hacer,perf,2
+Ellos todavía no ___ (volver).~Sie sind noch nicht zurück.~han vuelto~volver~volver,perf,5
+Hoy ___ (yo, escribir) tres correos.~Heute habe ich drei E Mails geschrieben.~he escrito~escribir~escribir,perf,0
+Este año ___ (nosotros, viajar) mucho.~Dieses Jahr sind wir viel gereist.~hemos viajado~viajar~viajar,perf,3
+¿Ya ___ (tú, abrir) el paquete?~Hast du das Paket schon geöffnet?~has abierto~abrir~abrir,perf,1
+Yo nunca ___ (decir) eso.~Das habe ich nie gesagt.~he dicho~decir~decir,perf,0
+¿___ (vosotros, poner) la mesa?~Habt ihr den Tisch gedeckt?~habéis puesto~poner~poner,perf,4
+Ella ___ (romper) el vaso.~Sie hat das Glas zerbrochen.~ha roto~romper~romper,perf,2
+Esta semana no ___ (yo, ver) a mis padres.~Diese Woche habe ich meine Eltern nicht gesehen.~he visto~ver~ver,perf,0
+¿Alguna vez ___ (tú, probar) el ceviche?~Hast du schon mal Ceviche probiert?~has probado~probar~probar,perf,1
+Mis amigos ya ___ (llegar).~Meine Freunde sind schon angekommen.~han llegado~llegar~llegar,perf,5
+@futcond|Future and conditional|Both use the infinitive as the stem plus endings. Irregular stems are shared: tendr, pondr, saldr, vendr, podr, sabr, habr, har, dir, querr.
+Mañana yo ___ (llamar) a mi madre.~Morgen rufe ich meine Mutter an.~llamaré~llamar~llamar,fut,0
+Ellos ___ (venir) el sábado.~Sie kommen am Samstag.~vendrán~venir~venir,fut,5
+Nosotros ___ (hacer) una fiesta.~Wir werden eine Party machen.~haremos~hacer~hacer,fut,3
+¿Qué ___ (hacer, tú) el año que viene?~Was wirst du nächstes Jahr machen?~harás~hacer~hacer,fut,1
+Yo ___ (poder) ayudarte mañana.~Ich werde dir morgen helfen können.~podré~poder~poder,fut,0
+Si llueve, no ___ (salir, nosotros).~Wenn es regnet, gehen wir nicht raus.~saldremos~salir~salir,fut,3
+Ella ___ (tener) unos treinta años, creo.~Sie ist wohl etwa dreißig, glaube ich.~tendrá~tener~tener,fut,2~The future can express a guess about the present.
+Yo en tu lugar ___ (decir) la verdad.~An deiner Stelle würde ich die Wahrheit sagen.~diría~decir~decir,cond,0~Advice with an imagined situation uses the conditional.
+Me ___ (gustar) viajar a Japón.~Ich würde gern nach Japan reisen.~gustaría~gustar~gustar,cond,2
+¿___ (poder, usted) ayudarme, por favor?~Könnten Sie mir bitte helfen?~podría~poder~poder,cond,2~The conditional makes requests more polite.
+Nosotros ___ (comprar) una casa si tuviéramos dinero.~Wir würden ein Haus kaufen, wenn wir Geld hätten.~compraríamos~comprar~comprar,cond,3
+Ella dijo que ___ (venir) más tarde.~Sie sagte, sie würde später kommen.~vendría~venir~venir,cond,2~Future in the past uses the conditional.
+¿Qué ___ (hacer, tú) con un millón de euros?~Was würdest du mit einer Million Euro machen?~harías~hacer~hacer,cond,1
+Me dijo que ___ (poner, él) la mesa.~Er sagte mir, er würde den Tisch decken.~pondría~poner~poner,cond,2
+@sprs|Present subjunctive|Use it after wishes, doubts, emotions, impersonal opinions and in time clauses about the future. Build it from the yo form: change a to e and e or i to a.
+Quiero que tú ___ (venir) conmigo.~Ich möchte, dass du mit mir kommst.~vengas~venir~venir,sprs,1~Wish plus a new subject needs the subjunctive.
+Es importante que ellos ___ (estudiar).~Es ist wichtig, dass sie lernen.~estudien~estudiar~estudiar,sprs,5
+Espero que ella ___ (poder) venir.~Ich hoffe, dass sie kommen kann.~pueda~poder~poder,sprs,2
+Dudo que él ___ (saber) la respuesta.~Ich bezweifle, dass er die Antwort weiß.~sepa~saber~saber,sprs,2~Doubt triggers the subjunctive.
+Ojalá ___ (hacer) buen tiempo mañana.~Hoffentlich ist das Wetter morgen schön.~haga~hacer~hacer,sprs,2
+Me alegro de que vosotros ___ (estar) aquí.~Ich freue mich, dass ihr hier seid.~estéis~estar~estar,sprs,4~Emotion triggers the subjunctive.
+No creo que ___ (ser) verdad.~Ich glaube nicht, dass es wahr ist.~sea~ser~ser,sprs,2~Creer in the negative takes the subjunctive.
+Te llamo cuando yo ___ (llegar) a casa.~Ich rufe dich an, wenn ich zu Hause ankomme.~llegue~llegar~llegar,sprs,0~Cuando about the future takes the subjunctive.
+Es posible que nosotros ___ (ir) mañana.~Es ist möglich, dass wir morgen gehen.~vayamos~ir~ir,sprs,3
+Necesito que me ___ (dar, tú) tu número.~Ich brauche, dass du mir deine Nummer gibst.~des~dar~dar,sprs,1
+Prefiero que ellos ___ (salir) temprano.~Ich ziehe es vor, dass sie früh gehen.~salgan~salir~salir,sprs,5
+Busco un hotel que ___ (tener) piscina.~Ich suche ein Hotel, das einen Pool hat.~tenga~tener~tener,sprs,2~An unknown or unspecific thing uses the subjunctive.
+Espero que no ___ (llover) mañana.~Ich hoffe, dass es morgen nicht regnet.~llueva~llover~llover,sprs,2
+Mi madre quiere que yo ___ (volver) pronto.~Meine Mutter will, dass ich bald zurückkomme.~vuelva~volver~volver,sprs,0
+Dile que ___ (venir, él) a las ocho.~Sag ihm, er soll um acht kommen.~venga~venir~venir,sprs,2
+Es mejor que ___ (hablar, nosotros) con él.~Es ist besser, dass wir mit ihm reden.~hablemos~hablar~hablar,sprs,3
+Llámame en cuanto ___ (saber, tú) algo.~Ruf mich an, sobald du etwas weißt.~sepas~saber~saber,sprs,1
+No quiero que ___ (tener, tú) problemas.~Ich will nicht, dass du Probleme hast.~tengas~tener~tener,sprs,1
+@simp|Imperfect subjunctive and si clauses|Take the ellos form of the indefinido, drop ron and add ra (or se). Use it for unreal si clauses with the conditional, and after past wishes or requests.
+Si yo ___ (tener) más tiempo, viajaría más.~Wenn ich mehr Zeit hätte, würde ich mehr reisen.~tuviera/tuviese~tener~tener,simp,0
+Si ___ (ser, yo) rico, compraría un yate.~Wenn ich reich wäre, würde ich eine Yacht kaufen.~fuera/fuese~ser~ser,simp,0
+Si ellos ___ (venir), haríamos una fiesta.~Wenn sie kämen, würden wir eine Party machen.~vinieran/viniesen~venir~venir,simp,5
+Si tú ___ (estudiar) más, aprobarías.~Wenn du mehr lernen würdest, würdest du bestehen.~estudiaras/estudiases~estudiar~estudiar,simp,1
+Quería que ella ___ (venir) a la fiesta.~Ich wollte, dass sie zur Party kommt.~viniera/viniese~venir~venir,simp,2~Past wish plus a new subject needs the imperfect subjunctive.
+Me pidió que le ___ (ayudar, yo).~Er bat mich, ihm zu helfen.~ayudara/ayudase~ayudar~ayudar,simp,0
+Si yo ___ (poder), te ayudaría.~Wenn ich könnte, würde ich dir helfen.~pudiera/pudiese~poder~poder,simp,0
+Si nosotros ___ (saber) la verdad, te lo diríamos.~Wenn wir die Wahrheit wüssten, würden wir es dir sagen.~supiéramos/supiésemos~saber~saber,simp,3
+Ojalá ___ (tener, yo) más dinero.~Hätte ich doch mehr Geld.~tuviera/tuviese~tener~tener,simp,0~Ojalá with the imperfect subjunctive wishes for something unlikely.
+Si ___ (hacer) buen tiempo, saldríamos.~Wenn das Wetter schön wäre, würden wir ausgehen.~hiciera/hiciese~hacer~hacer,simp,2
+Si ellos ___ (querer), podrían venir.~Wenn sie wollten, könnten sie kommen.~quisieran/quisiesen~querer~querer,simp,5
+Si yo ___ (estar) en tu lugar, no lo haría.~Wenn ich an deiner Stelle wäre, würde ich es nicht tun.~estuviera/estuviese~estar~estar,simp,0
+Si ___ (haber) más gente, sería más divertido.~Wenn mehr Leute da wären, wäre es lustiger.~hubiera/hubiese~haber~haber,simp,2
+No pensaba que él ___ (decir) eso.~Ich dachte nicht, dass er das sagen würde.~dijera/dijese~decir~decir,simp,2
+@imp|Commands|Affirmative tú commands use the él form (habla, come) with eight irregulars: di, haz, ve, ten, pon, sal, sé, ven. Negative commands and usted commands use the present subjunctive.
+¡___ (hablar, tú) más despacio!~Sprich langsamer!~habla~hablar~hablar,impa,0
+¡___ (comer, tú) algo!~Iss etwas!~come~comer~comer,impa,0
+No ___ (hablar, tú) tan rápido.~Sprich nicht so schnell.~hables~hablar~hablar,impn,0~Negative commands use the subjunctive.
+¡___ (venir, tú) aquí!~Komm her!~ven~venir~venir,impa,0
+___ (poner, tú) la mesa, por favor.~Deck bitte den Tisch.~pon~poner~poner,impa,0
+¡No ___ (hacer, tú) eso!~Mach das nicht!~hagas~hacer~hacer,impn,0
+___ (decir, tú) la verdad.~Sag die Wahrheit.~di~decir~decir,impa,0
+___ (abrir, usted) la ventana, por favor.~Öffnen Sie bitte das Fenster.~abra~abrir~abrir,impa,1
+___ (salir, tú) de aquí.~Verschwinde von hier.~sal~salir~salir,impa,0
+___ (ir, tú) a casa.~Geh nach Hause.~ve~ir~ir,impa,0
+No ___ (ir, tú) solo.~Geh nicht allein.~vayas~ir~ir,impn,0
+___ (ser, tú) amable.~Sei freundlich.~sé~ser~ser,impa,0
+Vamos, ___ (empezar, nosotros).~Los, fangen wir an.~empecemos~empezar~empezar,impa,2
+___ (esperar, vosotros) un momento.~Wartet einen Moment.~esperad~esperar~esperar,impa,3
+@pron|Object pronouns|Direct objects (lo, la, los, las) answer what or whom. Indirect objects (me, te, le, nos, os, les) answer to whom. Le and les turn into se before lo, la, los, las.
+¿Ves a María? Sí, ___ veo.~Siehst du María? Ja, ich sehe sie.~la~lo, la, los or las~A direct object that is a woman.
+¿Tienes el libro? Sí, ___ tengo.~Hast du das Buch? Ja, ich habe es.~lo~lo, la, los or las
+Doy el regalo a mi madre. ___ doy.~Ich gebe meiner Mutter das Geschenk. Ich gebe es ihr.~se lo~ich gebe es ihr~First the le becomes se, then lo for el regalo.
+¿Compraste las entradas? Sí, ___ compré.~Hast du die Tickets gekauft? Ja, ich habe sie gekauft.~las~lo, la, los or las
+Conozco a tus padres. ___ conozco bien.~Ich kenne deine Eltern. Ich kenne sie gut.~los~lo, la, los or las
+Voy a ___ decir la verdad.~Ich werde dir die Wahrheit sagen.~te~me, te, le, nos, os or les~Pronouns can go before the conjugated verb or attached to the infinitive.
+Ella ___ escribió una carta a su abuelo.~Sie schrieb ihrem Großvater einen Brief.~le~le or les~Indirect object, one person.
+Si tú no entiendes el problema, yo ___ explico.~Wenn du das Problem nicht verstehst, erkläre ich es dir.~te lo~te lo, me lo or se lo~Two pronouns, indirect first, then direct.
+¿Me pasas la sal? Sí, ahora ___ paso.~Gibst du mir das Salz? Ja, ich gebe es dir gleich.~te la~te la or se la
+Les mostré las fotos a mis padres. ___ mostré.~Ich habe meinen Eltern die Fotos gezeigt. Ich habe sie ihnen gezeigt.~se las~se las or les las~Le and les become se before a direct object pronoun.
+Mis amigos ___ llamaron ayer.~Meine Freunde haben mich gestern angerufen.~me~me, te, le or nos
+¿Has visto a Pedro? No, no ___ he visto.~Hast du Pedro gesehen? Nein, ich habe ihn nicht gesehen.~lo/le~lo or le~In Spain, le is also used for a male person as a direct object.
+¿Puedes darme el libro? Sí, ___ doy ahora mismo.~Kannst du mir das Buch geben? Ja, ich gebe es dir sofort.~te lo~te lo or me lo
+@refl|Reflexive verbs|The pronoun matches the subject: me, te, se, nos, os, se. It goes before the conjugated verb or attached to an infinitive or gerund.
+Yo ___ levanto a las siete.~Ich stehe um sieben auf.~me~levantarse
+Ella ___ ducha por la mañana.~Sie duscht morgens.~se~ducharse
+Nosotros ___ acostamos tarde.~Wir gehen spät ins Bett.~nos~acostarse
+¿A qué hora ___ despiertas tú?~Um wie viel Uhr wachst du auf?~te~despertarse
+Los niños ___ visten solos.~Die Kinder ziehen sich allein an.~se~vestirse
+Yo ___ llamo Arne.~Ich heiße Arne.~me~llamarse
+¿Cómo ___ llamas?~Wie heißt du?~te~llamarse
+Vosotros ___ sentáis aquí.~Ihr setzt euch hierhin.~os~sentarse
+___ quiero sentar aquí.~Ich möchte mich hier hinsetzen.~me~sentarse
+Ayer yo ___ (acostarse) a las doce.~Gestern bin ich um zwölf ins Bett gegangen.~me acosté~acostarse
+Ella ___ (peinarse) antes de salir.~Sie kämmt sich, bevor sie rausgeht.~se peina~peinarse
+Siempre ___ (lavarse, yo) los dientes después de comer.~Ich putze mir immer nach dem Essen die Zähne.~me lavo~lavarse~Body parts take the definite article, not a possessive.
+Ellos ___ (quejarse) mucho.~Sie beschweren sich viel.~se quejan~quejarse
+@gustar|Gustar and similar verbs|The thing liked is the subject, so the verb agrees with it: me gusta el café, me gustan los perros. The person is an indirect object pronoun: me, te, le, nos, os, les.
+A mí ___ gusta el chocolate.~Ich mag Schokolade.~me~me, te, le, nos, os or les
+A ti te ___ las películas.~Du magst Filme.~gustan~gustar~The things liked are plural, so the verb is plural.
+A ella le ___ bailar.~Sie tanzt gern.~gusta~gustar~An infinitive counts as singular.
+A nosotros ___ encantan los perros.~Wir lieben Hunde.~nos~me, te, le, nos, os or les
+¿A vosotros ___ gusta viajar?~Reist ihr gern?~os~me, te, le, nos, os or les
+A mis padres ___ gusta el campo.~Meinen Eltern gefällt das Land.~les~le or les
+Me ___ (doler) la cabeza.~Mein Kopf tut weh.~duele~doler
+A Juan le ___ (faltar) dos euros.~Juan fehlen zwei Euro.~faltan~faltar~The missing thing is plural.
+¿Te ___ (importar) si abro la ventana?~Stört es dich, wenn ich das Fenster öffne?~importa~importar
+Me ___ (interesar) mucho los idiomas.~Sprachen interessieren mich sehr.~interesan~interesar
+A ellos no les ___ (gustar) el pescado.~Fisch schmeckt ihnen nicht.~gusta~gustar
+Nos ___ (encantar) esta ciudad.~Wir lieben diese Stadt.~encanta~encantar
+A mí me ___ (parecer) bien tu idea.~Deine Idee finde ich gut.~parece~parecer
+A ti te ___ (quedar) bien ese color.~Diese Farbe steht dir gut.~queda~quedar
+@art|Articles and gender|Nouns ending in o are mostly masculine, a mostly feminine. Exceptions: el día, el mapa, el problema, el idioma, la mano, la foto. Feminine nouns starting with a stressed a take el in the singular: el agua.
+___ problema es difícil.~Das Problem ist schwierig.~el~el or la
+___ mano está fría.~Die Hand ist kalt.~la~el or la
+___ día fue largo.~Der Tag war lang.~el~el or la
+___ agua está fría.~Das Wasser ist kalt.~el~el or la~Stressed a at the start uses el, but the noun stays feminine.
+Tengo ___ amiga española.~Ich habe eine spanische Freundin.~una~un or una
+___ idioma es bonito.~Die Sprache ist schön.~el~el or la
+Quiero ___ café.~Ich möchte einen Kaffee.~un~un or una
+___ lunes voy al gimnasio.~Montags gehe ich ins Fitnessstudio.~los~el or los~Habits on a weekday use the plural article.
+Me duele ___ cabeza.~Mein Kopf tut weh.~la~la or mi~Body parts take the article.
+___ foto es bonita.~Das Foto ist schön.~la~el or la
+___ mapa está aquí.~Die Karte ist hier.~el~el or la
+___ ciudad es grande.~Die Stadt ist groß.~la~el or la
+Es ___ médico muy bueno.~Er ist ein sehr guter Arzt.~un~un or una
+___ manos de mi madre son pequeñas.~Die Hände meiner Mutter sind klein.~las~los or las
+@prep|Prepositions and personal a|Use a before a direct object that is a specific person. Verbs often need fixed prepositions: pensar en, soñar con, empezar a, dejar de, acordarse de.
+Veo ___ María en la calle.~Ich sehe María auf der Straße.~a~personal a
+Voy ___ Madrid en tren.~Ich fahre mit dem Zug nach Madrid.~a
+Vivo ___ Alemania.~Ich wohne in Deutschland.~en
+Soy ___ Colonia.~Ich komme aus Köln.~de
+Salgo ___ casa a las ocho.~Ich gehe um acht aus dem Haus.~de
+Hablo ___ mi hermana por teléfono.~Ich telefoniere mit meiner Schwester.~con
+Pienso ___ ti.~Ich denke an dich.~en~pensar en
+Sueño ___ viajar por el mundo.~Ich träume davon, die Welt zu bereisen.~con~soñar con
+Empiezo ___ trabajar a las nueve.~Ich fange um neun an zu arbeiten.~a~empezar a
+Dejé ___ fumar el año pasado.~Letztes Jahr habe ich mit dem Rauchen aufgehört.~de~dejar de
+Me acuerdo ___ ti.~Ich erinnere mich an dich.~de~acordarse de
+Busco ___ mi hermano en el parque.~Ich suche meinen Bruder im Park.~a~personal a
+Tengo ganas ___ salir.~Ich habe Lust auszugehen.~de~tener ganas de
+Voy ___ pie al trabajo.~Ich gehe zu Fuß zur Arbeit.~a~a pie
+Esta chaqueta es ___ mi madre.~Diese Jacke gehört meiner Mutter.~de~belonging
+@comp|Comparisons|Use más or menos plus que for more or less than, tan plus como for as as, tanto plus como for as much as. Irregular: mejor, peor, mayor, menor.
+Mi hermano es ___ alto que yo.~Mein Bruder ist größer als ich.~más~más, menos or tan
+Ella es tan inteligente ___ él.~Sie ist so intelligent wie er.~como
+Esta película es ___ (bueno) que la otra.~Dieser Film ist besser als der andere.~mejor~bueno~Bueno has its own comparative.
+Madrid es ___ grande que Colonia.~Madrid ist größer als Köln.~más
+Tengo tanto dinero ___ tú.~Ich habe so viel Geld wie du.~como
+Es el chico ___ alto de la clase.~Er ist der größte Junge der Klasse.~más~Superlative uses el más.
+Mi coche es ___ (malo) que el tuyo.~Mein Auto ist schlechter als deins.~peor~malo
+Hoy hace ___ calor que ayer.~Heute ist es weniger heiß als gestern.~menos~más or menos
+Ella canta ___ (bien) que yo.~Sie singt besser als ich.~mejor~bien~The adverb bien becomes mejor.
+Es ___ más caro de todos.~Es ist das teuerste von allen.~el~el, la or lo
+Este ejercicio es ___ difícil que el anterior.~Diese Übung ist weniger schwierig als die vorherige.~menos
+Eres la persona ___ simpática que conozco.~Du bist die netteste Person, die ich kenne.~más
+Tengo tantos amigos ___ tú.~Ich habe so viele Freunde wie du.~como
+Mi hermana es ___ (mayor) que yo.~Meine Schwester ist älter als ich.~mayor~mayor or menor~Mayor already means older, so no más.
+@rel|Relatives and connectors|Que is the all purpose relative. After a preposition use quien or el que. Donde marks place, cuyo means whose and agrees with the noun after it.
+El libro ___ leí era muy bueno.~Das Buch, das ich las, war sehr gut.~que
+La chica con ___ hablé es mi vecina.~Das Mädchen, mit dem ich sprach, ist meine Nachbarin.~quien/la que~quien or la que~After a preposition, quien or el que.
+La ciudad ___ nací es pequeña.~Die Stadt, in der ich geboren wurde, ist klein.~donde/en la que~donde
+No sé ___ hacer.~Ich weiß nicht, was ich tun soll.~qué
+Dime ___ vives.~Sag mir, wo du wohnst.~dónde~Indirect questions keep the accent.
+___ llueva, saldré a correr.~Auch wenn es regnet, gehe ich joggen.~aunque/Aunque~aunque~Aunque with the subjunctive means even if.
+Estudio mucho ___ quiero aprobar.~Ich lerne viel, weil ich bestehen will.~porque
+Llovía mucho, ___ nos quedamos en casa.~Es regnete stark, deshalb blieben wir zu Hause.~así que/por eso~así que or por eso
+Es el hombre ___ hijo es médico.~Das ist der Mann, dessen Sohn Arzt ist.~cuyo
+No fui a la fiesta ___ estaba enfermo.~Ich ging nicht zur Party, weil ich krank war.~porque
+@tener|Tener, hacer, hay|Spanish says have hunger, have thirst, have fear where English says be. Weather uses hacer: hace frío, hace calor, hace viento. Hay means there is or there are.
+Tengo mucha ___.~Ich habe großen Durst.~sed
+Hoy hace mucho ___.~Heute ist es sehr heiß.~calor
+___ muchos turistas en la plaza.~Es gibt viele Touristen auf dem Platz.~hay~hay~Hay never changes for plural.
+Ayer ___ muchos turistas en la plaza.~Gestern gab es viele Touristen auf dem Platz.~había/hubo~haber, past
+Tengo ___ de las arañas.~Ich habe Angst vor Spinnen.~miedo
+___ que estudiar más.~Man muss mehr lernen.~hay~hay que means one must.
+Hoy ___ viento.~Heute ist es windig.~hace~hacer
+Tienes ___. Eso es verdad.~Du hast recht. Das stimmt.~razón
+___ tres años que vivo aquí.~Ich wohne seit drei Jahren hier.~hace~hacer~Hace plus time plus que means for a period of time.
+Tengo ___ años.~Ich bin zwanzig Jahre alt.~veinte~number
+Tengo mucho ___.~Ich bin sehr müde.~sueño
+`;
+let GL=null,_GLT=null;
+function glTopics(){
+  if(_GLT)return _GLT;
+  _GLT=[];let cur=null;
+  GL_RAW.split('\n').forEach(l=>{
+    l=l.trim();if(!l)return;
+    if(l[0]==='@'){const p=l.slice(1).split('|');cur={id:p[0],title:p[1],rule:p.slice(2).join('|'),items:[]};_GLT.push(cur);return}
+    const f=l.split('~');if(f.length<3||!cur)return;
+    let note='',chk='';
+    f.slice(4).forEach(v=>{if(/^[a-zñáéíóú]+,[a-z]+,\d/.test(v))chk=v;else note=v});
+    cur.items.push({id:cur.id+'|'+cur.items.length,t:cur,s:f[0],de:f[1],a:f[2].split('|').map(b=>b.split('/').map(gNormA)),show:f[2].split('|').map(b=>b.split('/')[0]),h:f[3]||'',note:note,chk:chk});
+  });
+  return _GLT;
+}
+function glcfg(){
+  const ids=glTopics().map(t=>t.id);
+  if(!S.glc)S.glc={t:ids.slice(),n:10};
+  S.glc.t=S.glc.t.filter(x=>ids.includes(x));
+  if(!S.glc.t.length)S.glc.t=ids.slice();
+  if(!S.gls)S.gls={};if(!S.glw)S.glw={};
+  return S.glc;
+}
+function glItems(){const c=glcfg(),a=[];glTopics().forEach(t=>{if(c.t.includes(t.id))t.items.forEach(i=>a.push(i))});return a}
+function glStart(){
+  const all=glItems();if(!all.length)return;
+  GL={n:Math.min(glcfg().n,all.length),i:0,ok:0,st:'ask',cur:null,miss:[],vals:[],used:{},f:'gl0'};glNew();render();
+}
+function glNew(){
+  const all=glItems(),used=GL.used,rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const weak=all.filter(i=>S.glw[i.id]&&!used[i.id]);
+  let it=null;
+  if(weak.length&&Math.random()<.35)it=rnd(weak);
+  if(!it){const fresh=all.filter(i=>!used[i.id]);it=rnd(fresh.length?fresh:all)}
+  used[it.id]=1;GL.cur=it;GL.st='ask';GL.vals=[];GL.f='gl0';GL.accent=false;
+}
+function glblanks(s){return s.split('___').length-1}
+function glcheck(){
+  if(!GL||GL.st!=='ask')return;
+  const it=GL.cur,n=it.a.length,vals=[];
+  for(let i=0;i<n;i++){const el=$('#gl'+i);vals.push(el?el.value:'')}
+  if(vals.some(v=>!v.trim()))return;
+  GL.vals=vals;
+  const norm=vals.map(gNormA);
+  const ok=norm.every((v,i)=>it.a[i].includes(v));
+  const acc=!ok&&norm.every((v,i)=>it.a[i].some(x=>gplain(x)===gplain(v)));
+  const g=S.gls[it.t.id]||(S.gls[it.t.id]=[0,0]);g[0]++;
+  if(ok){GL.st='ok';GL.ok++;g[1]++;delete S.glw[it.id];try{sfx(true)}catch(e){}}
+  else{
+    GL.st='bad';GL.accent=acc;S.glw[it.id]=(S.glw[it.id]||0)+1;
+    const ks=Object.keys(S.glw);if(ks.length>300)delete S.glw[ks[0]];
+    GL.miss.push({it:it,vals:vals});try{sfx(false)}catch(e){}
+  }
+  save();render();
+}
+function glnext(){
+  if(!GL)return;
+  GL.i++;
+  if(GL.i>=GL.n){GL.cur=null;GL.st='end';render();return}
+  glNew();render();
+}
+function glStop(){GL=null;render()}
+function gltog(id){
+  const c=glcfg(),i=c.t.indexOf(id);
+  if(i>=0){if(c.t.length>1)c.t.splice(i,1)}else c.t.push(id);
+  save();render();
+}
+function glall(on){const c=glcfg(),ids=glTopics().map(t=>t.id);c.t=on?ids:[ids[0]];save();render()}
+function glset(v){glcfg().n=+v;save();render()}
+function glReset(){S.gls={};S.glw={};save();render()}
+function glSolved(it){
+  const p=it.s.split('___');let h='';
+  p.forEach((x,i)=>{h+=esc(x);if(i<p.length-1)h+='<b style="color:var(--ac)">'+esc(it.show[i]||'')+'</b>'});
+  return h;
+}
+function glKeys(){
+  return '<div class="keys">'+TL().keys.split(' ').map(k=>'<button onpointerdown="ins(event,GL.f||\'gl0\',\''+k+'\')">'+k+'</button>').join('')+'</div>';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||tab!=='grammar'||GT.sub!=='les'||!GL||!GL.cur)return;
+  e.preventDefault();
+  if(GL.st==='ask'){
+    const n=GL.cur.a.length,m=/^gl(\d)$/.exec(document.activeElement&&document.activeElement.id||'');
+    if(m&&+m[1]<n-1){const nx=$('#gl'+(+m[1]+1));if(nx){nx.focus();return}}
+    glcheck();
+  }else glnext();
+});
+function glHtml(){
+  const cfg=glcfg(),T=glTopics();
+  if(GL&&GL.st==='end'){
+    let h='<div class="card"><div class="big" style="margin-top:6px">'+GL.ok+' / '+GL.n+'</div><div class="mu" style="text-align:center">'+(GL.ok===GL.n?'Perfect round.':GL.ok>=GL.n*0.8?'Very good.':'Keep going, the misses come back more often.')+'</div>';
+    if(GL.miss.length){h+='<div class="mu" style="margin:14px 0 4px">To review</div>'+GL.miss.map(m=>'<div class="w"><div>'+glSolved(m.it)+'<div class="mu">'+esc(m.it.de)+'</div></div><div class="mu" style="text-align:right">you: '+esc(m.vals.join(' / '))+'</div></div>').join('')}
+    h+='<button class="btn" onclick="glStart()">Another round</button><button class="btn sec" onclick="glStop()">Back to topics</button></div>';
+    return h;
+  }
+  if(GL&&GL.cur){
+    const it=GL.cur,done=GL.st!=='ask',n=it.a.length,parts=it.s.split('___');
+    let sent='';
+    parts.forEach((x,i)=>{sent+=esc(x);if(i<parts.length-1)sent+='<span class="blk">'+(n>1?'('+(i+1)+')':'&nbsp;&nbsp;&nbsp;&nbsp;')+'</span>'});
+    let h='<div class="card"><div class="prog"><i style="width:'+Math.round(GL.i/GL.n*100)+'%"></i></div><div class="mu" style="display:flex;justify-content:space-between"><span>Question '+(GL.i+1)+' of '+GL.n+'</span><span>'+GL.ok+' right</span></div>'+
+      '<div class="mu" style="text-align:center;margin-top:10px;text-transform:uppercase;letter-spacing:.6px;font-size:12px">'+esc(it.t.title)+'</div>'+
+      '<div style="font-size:21px;line-height:1.6;text-align:center;margin:10px 0 4px">'+sent+'</div>'+
+      '<div class="mu" style="text-align:center">'+esc(it.de)+'</div>'+
+      (it.h&&it.s.indexOf('(')<0?'<div class="mu" style="text-align:center;margin-top:4px">'+esc(it.h)+'</div>':'');
+    for(let i=0;i<n;i++)h+='<input id="gl'+i+'" '+(done?'readonly ':'')+'onfocus="GL.f=this.id" placeholder="'+(n>1?'Blank '+(i+1):'')+'" value="'+esc(GL.vals[i]||'')+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:8px">';
+    if(!done)h+=glKeys();
+    if(GL.st==='ok')h+='<div class="fb ok">Correct</div>';
+    if(GL.st==='bad')h+='<div class="fb bad">'+(GL.accent?'Almost, mind the accents. ':'')+'Correct: '+esc(it.show.join(' / '))+'</div>';
+    if(done){
+      h+='<div style="margin-top:10px;text-align:center">'+glSolved(it)+'</div>'+
+        (it.note?'<div class="mu" style="margin-top:8px;text-align:center">'+esc(it.note)+'</div>':'')+
+        '<details style="margin-top:10px"><summary class="mu">Rule: '+esc(it.t.title)+'</summary><div class="mu" style="margin-top:6px">'+esc(it.t.rule)+'</div></details>';
+    }
+    h+=done?'<button class="btn" onclick="glnext()">'+(GL.i+1>=GL.n?'Finish':'Next')+'</button>':'<button class="btn" onclick="glcheck()">Check</button>';
+    h+='<button class="btn sec" onclick="glStop()">Stop</button></div>';
+    return h;
+  }
+  const total=glItems().length,weak=Object.keys(S.glw).length;
+  let sn=0,so=0;Object.keys(S.gls).forEach(k=>{sn+=S.gls[k][0];so+=S.gls[k][1]});
+  let h='<div class="card"><div class="mu" style="margin-bottom:8px">Topics ('+total+' sentences selected)</div><div>'+
+    T.map(t=>{const g=S.gls[t.id],pc=g&&g[0]?' '+Math.round(g[1]/g[0]*100)+'%':'';return '<button class="chip'+(cfg.t.includes(t.id)?' on':'')+'" onclick="gltog(\''+t.id+'\')">'+esc(t.title)+pc+'</button>'}).join('')+'</div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn sec" style="margin:0" onclick="glall(true)">All topics</button><button class="btn sec" style="margin:0" onclick="glall(false)">Just one</button></div>'+
+    '<div class="mu" style="margin:14px 0 6px">Questions per round</div><select onchange="glset(this.value)">'+[10,20,30,50].map(n=>'<option value="'+n+'"'+(cfg.n===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
+    '<button class="btn" onclick="glStart()">Start</button></div>'+
+    '<div class="card"><div class="mu">All time: '+sn+' answers, '+(sn?Math.round(so/sn*100):0)+'% right'+(weak?'. '+weak+' sentences to review, they come back more often.':'.')+'</div>'+(sn?'<button class="btn sec" style="margin-top:10px" onclick="glReset()">Reset lesson stats</button>':'')+
+    '<div class="mu" style="margin-top:10px">Fill the blank with the missing word or form, with accents. Where a verb is given in brackets, type the conjugated form. After every answer you see the German meaning and a short rule. Percentages on the topics show how well you do there.</div></div>';
   return h;
 }
 
