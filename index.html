@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202611251621';
+const BUILD='202611271208';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -256,8 +256,8 @@ const plain=s=>norm(s).replace(/ß/g,'ss').replace(/ñ/g,'\u0001').normalize('NF
 // A dialect tag looks like {LatAm}. It is shown in italics but never counted when checking what you typed.
 // Markers like etw. / iets / algo / qualcosa are not counted. Stripping never leaves an empty answer.
 const MARKS=[/\(?\b(?:etw|jdn|jdm)\b\.?(?:\/(?:etw|jdn|jdm)\b\.?)?\)?\s*/g,/\(?\b(?:iets|iemand|iem)\b\.?\)?\s*/g,/\s+(?:hacer\s+)?(?:(?:de|en|a|por)\s+)?(?:algo|alguien)\b/g,/\s+(?:a\s+)?alguien\b/g,/\s+(?:(?:di|a|da|per|su)\s+)?(?:qualcosa|qualcuno)\b/g];
-const clean=s=>{let r=s.replace(/\s*\{[^}]*\}/g,'').replace(/\s+/g,' ').trim();MARKS.forEach(x=>{const q=r.replace(x,' ').replace(/\s+/g,' ').trim();if(q)r=q});return r};
-const show=s=>esc(s).replace(/\{([^}]*)\}/g,'<i class="dia">$1</i>');
+const clean=s=>{let r=s.replace(/\s*\{[^}]*\}/g,'').replace(/\s+/g,' ').trim();{const q=r.replace(/\s*\([^)]*\)/g,'').replace(/\s+/g,' ').trim();if(q)r=q}MARKS.forEach(x=>{const q=r.replace(x,' ').replace(/\s+/g,' ').trim();if(q)r=q});return r};
+const show=s=>esc(s).replace(/\{([^}]*)\}/g,'<i class="dia">$1</i>').replace(/\(([^)]*)\)/g,'<i class="dia">($1)</i>');
 // A card can list several answers separated by " / ". A dialect word ({LatAm}, {Arg}) counts as a variant of the word before it.
 function groups(answer){
   const g=[];
