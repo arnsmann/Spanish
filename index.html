@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202611271208';
+const BUILD='202612031328';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -1129,22 +1129,22 @@ function gTopics(){
   const T=[];
   const add=(id,title,sub,html)=>T.push({id,title,sub,html});
 
-  add('over','All tenses at a glance','Which tense for what','<p>Every tense in one table. Open the topics below for forms, rules and examples.</p>'+gTbl(['Tense','Main use','Example'],[
-   ['Presente','Now, habits, facts, near future','Hablo con Ana.'],
-   ['Pretérito perfecto','Past that connects to now (Spain), experiences','He hablado con Ana.'],
-   ['Pretérito indefinido','Finished events, a sequence of actions','Ayer hablé con Ana.'],
-   ['Pretérito imperfecto','Habits, descriptions, background in the past','Hablaba con Ana cada día.'],
-   ['Pluscuamperfecto','Before another past moment','Ya había hablado con ella.'],
-   ['Futuro simple','Plans, predictions, guesses about now','Hablaré con Ana.'],
-   ['Futuro perfecto','Done by a future moment, guess about the past','Mañana ya habré hablado con ella.'],
-   ['Condicional simple','Would, polite requests, advice','Hablaría con Ana.'],
-   ['Condicional compuesto','Would have','Habría hablado con Ana.'],
-   ['Subjuntivo presente','Wishes, doubts, emotions, after que','Quiero que hables con Ana.'],
-   ['Subjuntivo perfecto','Same, but the action is already done','Espero que hayas hablado con Ana.'],
-   ['Subjuntivo imperfecto','Same in the past, unreal wishes, si clauses','Quería que hablaras con Ana.'],
-   ['Subjuntivo pluscuamperfecto','Unreal past','Si hubiera hablado con ella...'],
-   ['Imperativo','Commands and invitations','¡Habla con Ana!']
-  ]));
+  add('over','All tenses at a glance','Which tense for what','<p>Every tense in one list, each example with its English translation. Open the topics below for forms, rules and examples.</p>'+[
+   ['Presente','Now, habits, facts, near future','Hablo con Ana.','I talk to Ana.'],
+   ['Pretérito perfecto','Past that connects to now (Spain), experiences','He hablado con Ana.','I have talked to Ana.'],
+   ['Pretérito indefinido','Finished events, a sequence of actions','Ayer hablé con Ana.','Yesterday I talked to Ana.'],
+   ['Pretérito imperfecto','Habits, descriptions, background in the past','Hablaba con Ana cada día.','I used to talk to Ana every day.'],
+   ['Pluscuamperfecto','Before another past moment','Ya había hablado con ella.','I had already talked to her.'],
+   ['Futuro simple','Plans, predictions, guesses about now','Hablaré con Ana.','I will talk to Ana.'],
+   ['Futuro perfecto','Done by a future moment, guess about the past','Mañana ya habré hablado con ella.','By tomorrow I will have talked to her.'],
+   ['Condicional simple','Would, polite requests, advice','Hablaría con Ana.','I would talk to Ana.'],
+   ['Condicional compuesto','Would have','Habría hablado con Ana.','I would have talked to Ana.'],
+   ['Subjuntivo presente','Wishes, doubts, emotions, after que','Quiero que hables con Ana.','I want you to talk to Ana.'],
+   ['Subjuntivo perfecto','Same, but the action is already done','Espero que hayas hablado con Ana.','I hope you have talked to Ana.'],
+   ['Subjuntivo imperfecto','Same in the past, unreal wishes, si clauses','Quería que hablaras con Ana.','I wanted you to talk to Ana.'],
+   ['Subjuntivo pluscuamperfecto','Unreal past','Si hubiera hablado con ella...','If I had talked to her...'],
+   ['Imperativo','Commands and invitations','¡Habla con Ana!','Talk to Ana!']
+  ].map(r=>'<div class="card" style="margin:8px 0;padding:10px 12px"><b>'+r[0]+'</b> <span class="mu">'+r[1]+'</span>'+gE(r[2],r[3])+'</div>').join(''));
 
   add('pres','Presente','Regular, stem changes, irregular yo','<p>Used for what is true now, habits, general facts and the near future.</p>'+gModel('pres')+
    '<p><b>Stem changes (the boot).</b> In yo, tú, él and ellos the stem vowel changes. Nosotros and vosotros keep the normal stem. There are three patterns: e to ie, o to ue, e to i.</p>'+gModel('pres',['pensar','poder','pedir'])+
