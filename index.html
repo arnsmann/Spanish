@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202612031328';
+const BUILD='202612041240';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -718,23 +718,36 @@ function addWord(ui,pi,wi){
   save();render();
 }
 // Continues after the furthest pack you have added, so packs you skipped earlier stay skipped.
+// Next up queue: packs you picked, in the order you arranged them. "Add the next pack" takes from here first.
+function packFind(id){for(let ui=0;ui<COURSE.length;ui++){const n=packs(COURSE[ui]).length;for(let pi=0;pi<n;pi++)if(COURSE[ui].u+' Pack '+(pi+1)===id)return [ui,pi]}return null}
+function qList(){return (S.queue||[]).filter((id,i,a)=>a.indexOf(id)===i&&packFind(id)&&!packDone(id))}
+function qAdd(ui,pi){const id=COURSE[ui].u+' Pack '+(pi+1),q=qList();if(!q.includes(id))q.push(id);S.queue=q;save();render()}
+function qMove(i,d){const q=qList(),j=i+d;if(j<0||j>=q.length)return;const t=q[i];q[i]=q[j];q[j]=t;S.queue=q;save();render()}
+function qDel(i){const q=qList();q.splice(i,1);S.queue=q;save();render()}
 function nextPack(){
+  const q=qList();
+  if(q.length){const f=packFind(q[0]);S.queue=q.slice(1);if(f){addPack(f[0],f[1]);return}}
   let seq=[],last=-1;
   for(let ui=0;ui<COURSE.length;ui++){const ps=packs(COURSE[ui]);for(let pi=0;pi<ps.length;pi++){if(packDone(COURSE[ui].u+' Pack '+(pi+1)))last=seq.length;seq.push([ui,pi])}}
   const n=seq[last+1];
   if(n)addPack(n[0],n[1]);
+}
+function qCard(){
+  const q=qList();
+  if(!q.length)return '<div class="mu" style="margin:-4px 0 14px">Tap Queue on any pack to pick what comes next. Without a queue, packs follow the course order.</div>';
+  return '<div class="card"><b>Next up</b><div class="mu" style="margin-bottom:6px">Add the next pack takes these first, from the top.</div>'+q.map((id,i)=>'<div class="w" style="align-items:center"><div>'+(i+1)+'. '+esc(id)+'</div><div style="white-space:nowrap"><button class="e" style="font-size:16px" onclick="qMove('+i+',-1)">↑</button> <button class="e" style="font-size:16px" onclick="qMove('+i+',1)">↓</button> <button class="e" style="font-size:16px" onclick="qDel('+i+')">✕</button></div></div>').join('')+'</div>';
 }
 let cpv=null;
 function courseView(){
   const box='<textarea id="ctext" style="min-height:150px" placeholder="Paste the course text here" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>';
   if(!COURSE.length)return '<h1>Course</h1><div class="card"><div class="mu" style="margin-bottom:10px">The course words are not part of this page. Paste your course text here once. It stays in this browser on this device.</div>'+box+'<button class="btn" onclick="saveCourse()">Save course text</button><div id="cmsg" class="mu" style="margin-top:8px"></div></div>';
   let n=0,pk=0;COURSE.forEach(u=>{const ps=packs(u);pk+=ps.length;ps.forEach(p=>n+=p.lines.length)});
-  let h='<h1>Course</h1><div class="mu" style="margin-bottom:12px">'+n+' words in '+pk+' packs of about 20 words. Tap Add and the pack becomes a list. Its words wait in the queue and arrive at your daily pace. Tap Preview to add single words.</div><button class="btn" style="margin:0 0 14px" onclick="nextPack()">Add the next pack</button>';
+  let h='<h1>Course</h1><div class="mu" style="margin-bottom:12px">'+n+' words in '+pk+' packs of about 20 words. Tap Add and the pack becomes a list. Its words wait in the queue and arrive at your daily pace. Tap Preview to add single words.</div><button class="btn" style="margin:0 0 14px" onclick="nextPack()">Add the next pack</button>'+qCard();
   COURSE.forEach((u,ui)=>{
     h+='<div class="card"><b>'+esc(u.u)+'</b>';
     packs(u).forEach((p,pi)=>{
       const done=packDone(u.u+' Pack '+(pi+1)),id=ui+'-'+pi,open=cpv===id;
-      h+='<div class="w"><div>Pack '+(pi+1)+'<div class="mu">'+esc(p.secs.join(', '))+' · '+p.lines.length+' words</div></div><div style="white-space:nowrap"><button class="e" style="font-size:16px" onclick="cpv=\''+(open?'':id)+'\';render()">'+(open?'Hide':'Preview')+'</button> '+(done?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addPack('+ui+','+pi+')">Add</button>')+'</div></div>';
+      h+='<div class="w"><div>Pack '+(pi+1)+'<div class="mu">'+esc(p.secs.join(', '))+' · '+p.lines.length+' words</div></div><div style="white-space:nowrap"><button class="e" style="font-size:16px" onclick="cpv=\''+(open?'':id)+'\';render()">'+(open?'Hide':'Preview')+'</button> '+(done?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addPack('+ui+','+pi+')">Add</button> '+(qList().includes(u.u+' Pack '+(pi+1))?'<span class="mu">Queued</span>':'<button class="e" style="font-size:16px" onclick="qAdd('+ui+','+pi+')">Queue</button>'))+'</div></div>';
       if(open){const have=new Set(S.cards.map(c=>clean(c.es).toLowerCase()));h+='<div style="padding:2px 0 10px">'+p.lines.map((l,wi)=>{const q=l.split(/\s*;\s*/),got=have.has(clean(q[0]).toLowerCase());return '<div class="w" style="padding:6px 0;align-items:center"><div><b>'+show(q[0])+'</b><div class="mu">'+show(q[1])+'</div></div><div style="white-space:nowrap">'+(got?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addWord('+ui+','+pi+','+wi+')">Add</button>')+'</div></div>'}).join('')+'</div>'}
     });
     h+='</div>';
