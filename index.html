@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202612041415';
+const BUILD='202612041455';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -329,7 +329,8 @@ function render(){
   $('#t-course').className=tab==='course'?'on':'';
   $('#t-grammar').className=tab==='grammar'?'on':'';
   $('#t-settings').className=tab==='settings'?'on':'';
-  $('#app').innerHTML=tab==='words'?wordsView():tab==='course'?courseView():tab==='settings'?settingsView():tab==='grammar'?grammarView():(Q?quizView():homeView());
+  $('#app').innerHTML=tab==='stats'?statsView():tab==='words'?wordsView():tab==='course'?courseView():tab==='settings'?settingsView():tab==='grammar'?grammarView():(Q?quizView():homeView());
+  if(tab==='learn'&&Q&&Q.st==='ask'&&!tq)tq=Date.now();
   const f=$('#ans')||$('#re')||$('#gin')||$('#gl0');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}
 }
 
@@ -455,7 +456,7 @@ function homeView(){
   const mx=Math.max(1,...cnt);
   const future=it.map(x=>x.c[x.d].due).filter(d=>d>now);
   const next=future.length?Math.min(...future)-now:0;
-  let h='<h1>'+TL().n+' Trainer</h1>'+(UPD?'<div class="card"><b>A new version is available</b><div class="mu" style="margin:6px 0 10px">Your progress stays as it is.</div><button class="btn" onclick="location.reload()">Update now</button></div>':'')+(SYN.tok&&SYN.gid?(SY.conf?conflictCard():'<div class="mu synst" style="margin:-6px 0 12px">'+synStatus()+'</div>'):'')+streakCard()+'<div class="card"><div class="mu">Due now</div><div style="font-size:44px;font-weight:700">'+due+'</div>';
+  let h='<h1>'+TL().n+' Trainer</h1>'+(UPD?'<div class="card"><b>A new version is available</b><div class="mu" style="margin:6px 0 10px">Your progress stays as it is.</div><button class="btn" onclick="location.reload()">Update now</button></div>':'')+(SYN.tok&&SYN.gid?(SY.conf?conflictCard():'<div class="mu synst" style="margin:-6px 0 12px">'+synStatus()+'</div>'):'')+streakCard()+'<button class="btn sec" style="margin:-4px 0 14px" onclick="go(\'stats\')">Stats</button><div class="card"><div class="mu">Due now</div><div style="font-size:44px;font-weight:700">'+due+'</div>';
   if(!due&&next)h+='<div class="mu">Next cards are due in '+rel(next)+'</div>';
   h+='<button class="btn" onclick="start()" '+(due?'':'disabled')+'>Start session</button></div>';
   h+=forecastCard(it,now,S.cards.filter(c=>c.w&&(S.sel==='all'||c.l===S.sel)).length);
@@ -564,7 +565,8 @@ function check(){
     if(Q.g){
       promote(s);
       Q.right++;
-    }else{s.p=1;s.due=Date.now()+INT[1]}
+    }else{s.p=1;s.due=Date.now()+INT[1];s.f=(s.f||0)+1}
+    {const L=logDay();L.n++;L[it.d]=(L[it.d]||0)+1;if(Q.g){L.ok++;L[it.d+'o']=(L[it.d+'o']||0)+1}}
     if(countAnswer())Q.goalMsg=true;
     save();
   }
@@ -580,7 +582,7 @@ function setLang(v){curList().lang=v;save();render()}
 // Undo the wrong mark: restore the card's old phase, then count the answer as correct.
 function override(){
   const it=Q.queue[0];
-  if(!it.retry&&Q.prev){const s=it.c[it.d];s.p=Q.prev.p;s.due=Q.prev.due;promote(s);Q.right++;save()}
+  if(!it.retry&&Q.prev){const s=it.c[it.d];s.p=Q.prev.p;s.due=Q.prev.due;promote(s);s.f=Math.max(0,(s.f||1)-1);Q.right++;{const L=logDay();L.ok++;L[it.d+'o']=(L[it.d+'o']||0)+1}save()}
   sfx(true);
   Q.st='ok';next();
 }
@@ -590,6 +592,7 @@ function confirmRe(){
   else{$('#re').value='';$('#re').placeholder='Look again and type it exactly';$('#re').focus()}
 }
 function next(){
+  {const L=logDay();L.ms+=Math.min(Date.now()-(tq||Date.now()),90000);tq=0;L.k=knownCount()}
   const it=Q.queue.shift();
   if(Q.st==='bad'&&!it.retry)Q.queue.splice(Math.min(4,Q.queue.length),0,{c:it.c,d:it.d,retry:true});
   if(!(Q.st==='bad'&&!it.retry))Q.done++;
@@ -801,6 +804,64 @@ function courseView(){
   h+='<input id="csearch" type="search" placeholder="Search packs or words" value="'+esc(cq)+'" oninput="cSearch(this.value)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin:0 0 12px"><div id="clist">'+courseList()+'</div>';
   h+='<div class="card"><div class="mu" style="margin-bottom:8px">Add more course text, or replace it. Lists you already added stay as they are.</div>'+box+'<button class="btn" onclick="addCourse()">Add to course text</button><button class="btn sec" onclick="saveCourse()">Replace course text</button><button class="btn sec" style="color:var(--bad);border-color:var(--bad)" onclick="removeCourse()">Remove course text</button><div id="cmsg" class="mu" style="margin-top:8px"></div></div>';
   return h;
+}
+// ===== Stats =====
+// Every day gets a small record in S.log: answers, correct on the first try, time spent, lesson answers and how many words are well known.
+let tq=0;
+function logDay(){if(!S.log)S.log={};const t=dayNum();return S.log[t]||(S.log[t]={n:0,ok:0,ms:0,l:0,lo:0,k:0})}
+function knownCount(){let n=0;S.cards.forEach(c=>{if(!c.w&&c.sd&&c.ds&&c.sd.p>=5&&c.ds.p>=5)n++});return n}
+function fmtT(ms){const m=Math.round(ms/6e4);if(m<1)return ms>0?'under 1 min':'0 min';if(m<60)return m+' min';return Math.floor(m/60)+' h '+(m%60)+' min'}
+function statsView(){
+  const L=S.log||{},T=dayNum(),ds=Object.keys(L).map(Number).sort((a,b)=>a-b);
+  const sum=(f,t)=>{const r={n:0,ok:0,ms:0,l:0,lo:0,sd:0,sdo:0,ds:0,dso:0,days:0};for(let d=f;d<=t;d++){const x=L[d];if(!x)continue;for(const k in r)if(k!=='days')r[k]+=x[k]||0;if(x.n||x.l)r.days++}return r};
+  const pct=(o,n)=>n?Math.round(o/n*100)+'%':'none yet';
+  const tile=(a,b)=>'<div style="flex:1;min-width:130px;padding:10px 0"><div style="font-size:24px;font-weight:700">'+a+'</div><div class="mu">'+b+'</div></div>';
+  let h='<h1>Stats</h1><button class="btn sec" style="margin:0 0 14px" onclick="go(\'learn\')">Back</button>';
+  const head=h;h='';
+  if(!ds.length)h+='<div class="card"><div class="mu">Nothing to show yet. Stats start counting from your first practice after this update. Come back after a few days.</div></div>';
+  const all=ds.length?sum(ds[0],T):sum(0,-1),wk=sum(T-6,T),pw=sum(T-13,T-7),k=skv();
+  if(ds.length){
+    const per=all.n?Math.round(all.ms/all.n/1000):0;
+    h+='<div class="card"><b>Overall</b><div class="mu" style="margin-bottom:4px">Since '+new Date(ds[0]*DAY).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+'</div><div style="display:flex;flex-wrap:wrap">'
+     +tile(fmtT(all.ms),'time spent on vocab')+tile(all.n,'answers')+tile(pct(all.ok,all.n),'right on the first try')+tile(all.days,'days practiced')+tile(per?per+' s':'none yet','average per answer')+tile(k.best||0,'best streak (days)')+'</div></div>';
+    const row=(lab,a)=>'<div class="w" style="align-items:center"><div>'+lab+'</div><div style="text-align:right"><b>'+a.n+'</b> answers · <b>'+pct(a.ok,a.n)+'</b><div class="mu">'+fmtT(a.ms)+'</div></div></div>';
+    h+='<div class="card"><b>Weekly comparison</b>'+row('Last 7 days',wk)+row('The 7 days before',pw)+'</div>';
+    // Last 14 days as bars
+    let mx=1;const bars=[];for(let i=13;i>=0;i--){const d=T-i,x=L[d]||{n:0,ok:0};bars.push([d,x.n||0,x.ok||0]);if((x.n||0)>mx)mx=x.n}
+    h+='<div class="card"><b>Last 14 days</b><div class="mu" style="margin-bottom:8px">Answers per day. The darker part was right on the first try.</div><div style="display:flex;gap:4px;align-items:flex-end;height:100px">'
+     +bars.map(b=>'<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="height:'+Math.round(b[1]/mx*92)+'px;background:color-mix(in srgb,var(--ac) 35%,transparent);border-radius:4px 4px 0 0;position:relative;min-height:'+(b[1]?3:0)+'px"><div style="position:absolute;left:0;right:0;bottom:0;height:'+(b[1]?Math.round(b[2]/b[1]*100):0)+'%;background:var(--ac);border-radius:0 0 0 0"></div></div></div>').join('')
+     +'</div><div style="display:flex;gap:4px;margin-top:4px">'+bars.map(b=>'<div class="mu" style="flex:1;text-align:center;font-size:11px">'+'SMTWTFS'[new Date(b[0]*DAY).getUTCDay()]+'</div>').join('')+'</div></div>';
+    h+='<div class="card"><b>Direction</b>'
+     +'<div class="w"><div>'+TL().n+' to German</div><div><b>'+pct(all.sdo,all.sd)+'</b> <span class="mu">of '+all.sd+'</span></div></div>'
+     +'<div class="w" style="border-bottom:0"><div>German to '+TL().n+'</div><div><b>'+pct(all.dso,all.ds)+'</b> <span class="mu">of '+all.ds+'</span></div></div></div>';
+  }
+  // Vocabulary right now
+  const cs=S.cards,wt=cs.filter(c=>c.w).length,kn=knownCount(),cnt=[0,0,0,0,0,0,0];
+  cs.forEach(c=>{if(!c.w&&c.sd&&c.ds)cnt[Math.min(c.sd.p,c.ds.p)]++});
+  let kn7=null;for(let d=T-7;d<T;d++){if(L[d]&&L[d].k!=null){kn7=L[d].k;break}}
+  let hv='<div class="card"><b>Your vocabulary</b><div style="display:flex;flex-wrap:wrap">'+tile(cs.length-wt,'words learned so far')+tile(kn,'of them well known (phase 5 or higher both ways)')+tile(cs.length-wt-kn,'still being learned')+tile(wt,'waiting in the queue')+'</div>'
+   +(kn7!=null?'<div class="mu">Well known words: '+(kn-kn7>=0?'+':'')+(kn-kn7)+' compared to about a week ago.</div>':'')+'</div>';
+  // Packs you have had so far
+  let hp='';
+  if(COURSE.length){
+    const PDm=pdMap();let totP=0,doneP=0,doneW=0;const by=[];
+    COURSE.forEach(u=>{const ps=packs(u),got=[];ps.forEach((q,pi)=>{totP++;if(PDm[u.u+' Pack '+(pi+1)]){doneP++;doneW+=q.lines.length;got.push(pi+1)}});if(got.length)by.push([u.u,got,ps.length])});
+    hp='<div class="card"><b>Packs so far</b><div style="display:flex;flex-wrap:wrap">'+tile(doneP,'packs done or added, of '+totP)+tile(doneW,'words in those packs')+'</div>'
+     +(by.length?'<details><summary class="mu" style="padding:6px 0">Show all '+by.length+' units</summary>'+by.map(x=>'<div class="w" style="padding:6px 0"><div>'+esc(x[0])+'</div><div class="mu" style="text-align:right">'+(x[1].length===x[2]?'all '+x[2]+' packs':'Pack '+x[1].join(', ')+' of '+x[2])+'</div></div>').join('')+'</details>':'')+'</div>';
+  }
+  // Hardest words
+  const hard=[];cs.forEach(c=>{const f=((c.sd&&c.sd.f)||0)+((c.ds&&c.ds.f)||0);if(f>=2)hard.push([f,c])});
+  hard.sort((a,b)=>b[0]-a[0]);
+  if(hard.length)h+='<div class="card"><b>Words you miss most</b><div class="mu" style="margin-bottom:4px">Counted from this update on.</div>'+hard.slice(0,8).map(x=>'<div class="w" style="align-items:center"><div><b>'+show(x[1].es)+'</b><div class="mu">'+show(x[1].de)+'</div></div><div class="mu">'+x[0]+' misses</div></div>').join('')+'</div>';
+  // Grammar lessons
+  let ln=0,lo=0;const gl=S.gls||{};Object.keys(gl).forEach(i=>{ln+=gl[i][0];lo+=gl[i][1]});
+  if(ln){
+    let weak=[];try{glTopics().forEach(t=>{const g=gl[t.id];if(g&&g[0]>=5)weak.push([g[1]/g[0],t.title,g[0]])})}catch(e){}
+    weak.sort((a,b)=>a[0]-b[0]);
+    h+='<div class="card"><b>Grammar lessons</b><div style="display:flex;flex-wrap:wrap">'+tile(ln,'answers')+tile(pct(lo,ln),'right on the first try')+'</div>'
+     +(weak.length?'<div class="mu" style="margin:6px 0 2px">Topics to practice more</div>'+weak.slice(0,3).map(w=>'<div class="w" style="padding:6px 0"><div>'+esc(w[1])+'</div><div class="mu">'+Math.round(w[0]*100)+'% of '+w[2]+'</div></div>').join(''):'')+'</div>';
+  }
+  return head+hv+hp+h;
 }
 function exp(){
   const t=$('#bk');t.value=JSON.stringify(S);t.select();
@@ -1875,7 +1936,7 @@ function glcheck(){
   }
   GL.vals=vals;
   const acc=!ok&&norm.every((v,i)=>it.a[i].some(x=>gplain(x)===gplain(v)));
-  const g=S.gls[it.t.id]||(S.gls[it.t.id]=[0,0]);g[0]++;
+  const g=S.gls[it.t.id]||(S.gls[it.t.id]=[0,0]);g[0]++;{const LL=logDay();LL.l++;if(ok)LL.lo++}
   if(ok){GL.st='ok';GL.ok++;g[1]++;delete S.glw[it.id];try{sfx(true)}catch(e){}}
   else{
     GL.st='bad';GL.accent=acc;GL.again=false;GL.vals=[];S.glw[it.id]=(S.glw[it.id]||0)+1;
