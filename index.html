@@ -60,8 +60,8 @@ h1{display:flex;align-items:center;gap:10px;letter-spacing:.2px;min-height:44px}
 h1::before{content:'';width:32px;height:32px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='translate(-31.25,-178.52) scale(0.27)'%3E%3Cpath d='M153 755L149 771' stroke='%232f2a27' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M187 755L191 771' stroke='%232f2a27' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M170 760V772' stroke='%232f2a27' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='149' cy='774' r='3' fill='%23c9a24f'/%3E%3Ccircle cx='191' cy='774' r='3' fill='%23c9a24f'/%3E%3Ccircle cx='170' cy='775' r='3' fill='%23c9a24f'/%3E%3Cpath d='M143 718C138 742 147 762 170 764C193 762 202 742 197 718Z' fill='%232f2a27'/%3E%3Cpath d='M150 730C149 744 155 755 162 759' stroke='%23fff' stroke-opacity='.16' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M141 710H199L197 725Q170 732 143 725Z' fill='%23c9b27a'/%3E%3Cpath d='M142 714Q170 719 198 714M143 721Q170 727 197 721' stroke='%231c1714' stroke-opacity='.55' stroke-width='.9' fill='none'/%3E%3Cellipse cx='154' cy='718.5' rx='4' ry='2.6' fill='none' stroke='%231c1714' stroke-opacity='.7' stroke-width='.9'/%3E%3Cellipse cx='186' cy='718.5' rx='4' ry='2.6' fill='none' stroke='%231c1714' stroke-opacity='.7' stroke-width='.9'/%3E%3Cpath d='M170 714.5L174.5 719L170 723.5L165.5 719Z' fill='none' stroke='%231c1714' stroke-opacity='.75' stroke-width='.9'/%3E%3Cellipse cx='170' cy='709' rx='29' ry='6' fill='%23d6dcd8'/%3E%3Cellipse cx='170' cy='709' rx='23.5' ry='4.3' fill='%231c1714' fill-opacity='.85'/%3E%3Cellipse cx='170' cy='708.5' rx='21' ry='3.4' fill='%236f8a4a'/%3E%3Cpath d='M177 708L195 676Q198 670 205 668' stroke='%23d6dcd8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='188' cy='688' r='2.1' fill='%23d6dcd8'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 
 .blk{display:inline-block;min-width:56px;border-bottom:2px solid var(--ac);margin:0 4px;color:var(--ac);font-weight:700;text-align:center}
-.seg{display:flex;gap:6px;margin:0 0 14px}
-.seg button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-weight:600;color:var(--mu)}
+.seg{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto}
+.seg button{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:14px;padding:10px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-weight:600;color:var(--mu)}
 .seg button.on{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
 .chip{border:1px solid var(--bd);background:var(--card);border-radius:18px;padding:7px 12px;font-size:14px;margin:3px 4px 3px 0;color:var(--tx)}
 .chip.on{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
@@ -153,7 +153,7 @@ function pickAlt(es,acc){
   for(const w of want){const f=alts.find(a=>a.includes(w));if(f)return f}
   return alts.find(a=>!/\{Arg\}/.test(a))||alts[0];
 }
-function speakText(es,raw){
+function speakText(es,raw,rate){
   if(!('speechSynthesis' in window))return;
   const acc=accOf();
   const t=raw?es:clean(pickAlt(es,acc)).replace(/\.{3}|…/g,' ');
@@ -161,7 +161,7 @@ function speakText(es,raw){
   const u=new SpeechSynthesisUtterance(t),p=pickVoice(acc);
   if(!p)noVoiceNote();
   if(p){u.voice=p.v;u.lang=p.v.lang}else u.lang=acc;
-  u.rate=.85;
+  u.rate=rate||.85;
   try{
     const busy=speechSynthesis.speaking||speechSynthesis.pending;
     if(busy)speechSynthesis.cancel();
@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202612041455';
+const BUILD='202612041700';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -331,7 +331,7 @@ function render(){
   $('#t-settings').className=tab==='settings'?'on':'';
   $('#app').innerHTML=tab==='stats'?statsView():tab==='words'?wordsView():tab==='course'?courseView():tab==='settings'?settingsView():tab==='grammar'?grammarView():(Q?quizView():homeView());
   if(tab==='learn'&&Q&&Q.st==='ask'&&!tq)tq=Date.now();
-  const f=$('#ans')||$('#re')||$('#gin')||$('#gl0');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}
+  const f=$('#ans')||$('#re')||$('#gin')||$('#gl0')||$('#li0')||$('#lre');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}
 }
 
 // What goes to the cloud: everything except the pasted course text.
@@ -860,6 +860,11 @@ function statsView(){
     weak.sort((a,b)=>a[0]-b[0]);
     h+='<div class="card"><b>Grammar lessons</b><div style="display:flex;flex-wrap:wrap">'+tile(ln,'answers')+tile(pct(lo,ln),'right on the first try')+'</div>'
      +(weak.length?'<div class="mu" style="margin:6px 0 2px">Topics to practice more</div>'+weak.slice(0,3).map(w=>'<div class="w" style="padding:6px 0"><div>'+esc(w[1])+'</div><div class="mu">'+Math.round(w[0]*100)+'% of '+w[2]+'</div></div>').join(''):'')+'</div>';
+  }
+  const lis=S.lis||[0,0];
+  if(lis[0]){
+    let ld=0;Object.keys(L).forEach(d=>{if(L[d].ls)ld++});
+    h+='<div class="card"><b>Listening</b><div style="display:flex;flex-wrap:wrap">'+tile(lis[0],'sentences heard and typed')+tile(pct(lis[1],lis[0]),'right on the first try')+tile(ld,'days practiced')+'</div></div>';
   }
   return head+hv+hp+h;
 }
@@ -1435,9 +1440,9 @@ function gsub(x){GT.sub=x;render()}
 
 function grammarView(){
   gcfg();
-  const sg=[['ref','Reference'],['conj','Conjugator'],['les','Lessons'],['prac','Drill']];
+  const sg=[['ref','Reference'],['conj','Conjugator'],['les','Lessons'],['lis','Listen'],['prac','Drill']];
   return '<h1>Grammar</h1><div class="seg">'+sg.map(s=>'<button class="'+(GT.sub===s[0]?'on':'')+'" onclick="gsub(\''+s[0]+'\')">'+s[1]+'</button>').join('')+'</div>'+
-    (GT.sub==='ref'?gRefHtml():GT.sub==='conj'?gConjHtml():GT.sub==='les'?glHtml():gPracHtml());
+    (GT.sub==='ref'?gRefHtml():GT.sub==='conj'?gConjHtml():GT.sub==='les'?glHtml():GT.sub==='lis'?lisHtml():gPracHtml());
 }
 
 // ---- reference ----
@@ -1977,6 +1982,124 @@ document.addEventListener('keydown',e=>{
     glcheck();
   }else glnext();
 });
+// ===== Listening: the app reads a sentence aloud, you type what you hear =====
+let LS=null;
+const LRATE={slow:.62,normal:.85,fast:1.05};
+function liscfg(){if(!S.lisc)S.lisc={n:10,sp:'normal',src:'both'};if(!S.lis)S.lis=[0,0];if(!S.liw)S.liw={};return S.lisc}
+// Sentences come from the grammar lessons (blank filled in) and from your own cards that are at least four words long.
+function lisItems(){
+  const c=liscfg(),a=[];
+  if(c.src!=='cards')glTopics().forEach(t=>t.items.forEach(i=>{let k=0;const es=i.s.replace(/___/g,()=>i.show[k++]||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+/g,' ').trim();a.push({id:'L|'+i.id,es:es,de:i.de})}));
+  if(c.src!=='les')S.cards.forEach(cd=>{
+    if(cd.w)return;
+    const t=clean(pickAlt(cd.es,accOf())).trim();
+    if(/\.{3}|…/.test(t)||t.split(/\s+/).length<4)return;
+    a.push({id:'C|'+cd.id,es:t,de:clean(cd.de)});
+  });
+  return a;
+}
+const lnorm=t=>String(t).toLowerCase().normalize('NFC').replace(/[¿?¡!.,;:"“”«»()]/g,'').replace(/\s+/g,' ').trim();
+function lisStart(){
+  const all=lisItems();if(!all.length)return;
+  LS={n:Math.min(liscfg().n,all.length),i:0,ok:0,st:'ask',cur:null,miss:[],used:{},val:'',again:false};
+  lisNew();render();lisSpeak();
+}
+function lisNew(){
+  const all=lisItems(),rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const weak=all.filter(i=>S.liw[i.id]&&!LS.used[i.id]);
+  let it=null;
+  if(weak.length&&Math.random()<.35)it=rnd(weak);
+  if(!it){const fresh=all.filter(i=>!LS.used[i.id]);it=rnd(fresh.length?fresh:all)}
+  LS.used[it.id]=1;LS.cur=it;LS.st='ask';LS.val='';LS.again=false;LS.accent=false;
+}
+function lisSpeak(slow){if(LS&&LS.cur)speakText(LS.cur.es,true,slow?LRATE.slow:LRATE[liscfg().sp]||.85)}
+function lisSayMiss(i){const m=LS&&LS.miss[i];if(m)speakText(m.it.es,true,LRATE[liscfg().sp]||.85)}
+function lisLog(ok){
+  liscfg();S.lis[0]++;if(ok)S.lis[1]++;
+  const L=logDay();L.ls=(L.ls||0)+1;if(ok)L.lso=(L.lso||0)+1;
+}
+function lisCheck(giveUp){
+  if(!LS||!LS.cur)return;
+  const it=LS.cur;
+  if(LS.st==='bad'){
+    const el=$('#lre'),v=el?el.value:'';
+    if(lnorm(v)===lnorm(it.es)){LS.st='fixed';LS.again=false;try{sfx(true)}catch(e){}}
+    else{LS.again=true;LS.accent=lnorm(gplain(v))===lnorm(gplain(it.es));try{sfx(false)}catch(e){}}
+    save();render();return;
+  }
+  if(LS.st!=='ask')return;
+  const el=$('#li0'),v=giveUp?'':(el?el.value:'');
+  if(!giveUp&&!v.trim())return;
+  LS.val=v;
+  const ok=!giveUp&&lnorm(v)===lnorm(it.es);
+  lisLog(ok);
+  if(ok){LS.st='ok';LS.ok++;delete S.liw[it.id];try{sfx(true)}catch(e){}}
+  else{
+    LS.st='bad';LS.again=false;LS.accent=!giveUp&&lnorm(gplain(v))===lnorm(gplain(it.es));
+    S.liw[it.id]=(S.liw[it.id]||0)+1;
+    const ks=Object.keys(S.liw);if(ks.length>300)delete S.liw[ks[0]];
+    LS.miss.push({it:it,val:v});try{sfx(false)}catch(e){}
+  }
+  save();render();
+}
+function lisNext(){
+  if(!LS)return;
+  LS.i++;
+  if(LS.i>=LS.n){LS.cur=null;LS.st='end';render();return}
+  lisNew();render();lisSpeak();
+}
+function lisStop(){try{speechSynthesis.cancel()}catch(e){}LS=null;render()}
+function lisset(k,v){const c=liscfg();c[k]=k==='n'?+v:v;save();render()}
+// Words of the right sentence that you did not write are shown in red.
+function lisDiff(target,typed){
+  const have={};lnorm(typed).split(' ').forEach(w=>{if(w)have[w]=(have[w]||0)+1});
+  return target.split(/\s+/).map(w=>{
+    const k=lnorm(w);
+    if(!k)return esc(w);
+    if(have[k]>0){have[k]--;return esc(w)}
+    return '<b style="color:var(--bad)">'+esc(w)+'</b>';
+  }).join(' ');
+}
+function lisKeys(id){
+  return '<div class="keys">'+TL().keys.split(' ').map(k=>'<button onpointerdown="ins(event,\''+id+'\',\''+k+'\')">'+k+'</button>').join('')+'</div>';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||tab!=='grammar'||GT.sub!=='lis'||!LS||!LS.cur)return;
+  e.preventDefault();
+  if(LS.st==='ask'||LS.st==='bad')lisCheck();else lisNext();
+});
+function lisHtml(){
+  const c=liscfg();
+  const play='<div class="row" style="margin:6px 0 12px"><button class="btn" style="margin:0" onclick="lisSpeak()">Play again</button><button class="btn sec" style="margin:0" onclick="lisSpeak(true)">Play slowly</button></div>';
+  if(LS&&LS.st==='end'){
+    let h='<div class="card"><div class="big" style="margin-top:6px">'+LS.ok+' / '+LS.n+'</div><div class="mu" style="text-align:center">'+(LS.ok===LS.n?'Perfect round.':LS.ok>=LS.n*0.8?'Very good.':'Keep listening. The misses come back more often.')+'</div>';
+    if(LS.miss.length)h+='<div class="mu" style="margin:14px 0 4px">To review</div>'+LS.miss.map((m,i)=>'<div class="w"><div>'+esc(m.it.es)+'<div class="mu">'+show(m.it.de)+'</div>'+(m.val?'<div class="mu">you: '+esc(m.val)+'</div>':'')+'</div><div>'+spkBtn('lisSayMiss('+i+')')+'</div></div>').join('');
+    return h+'<button class="btn" onclick="lisStart()">Another round</button><button class="btn sec" onclick="lisStop()">Back to setup</button></div>';
+  }
+  if(LS&&LS.cur){
+    const it=LS.cur;let h='<div class="prog"><i style="width:'+(LS.i/LS.n*100)+'%"></i></div><div class="mu">'+(LS.i+1)+' of '+LS.n+'</div><div class="card">';
+    if(LS.st==='ask'){
+      h+='<div class="mu" style="margin-bottom:6px">Listen, then type the sentence you hear. Punctuation and capital letters do not matter.</div>'+play
+       +'<input id="li0" placeholder="What did you hear?" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(LS.val)+'">'+lisKeys('li0')
+       +'<button class="btn" onclick="lisCheck()">Check</button><button class="btn sec" onclick="lisCheck(true)">I do not know</button>';
+    }else if(LS.st==='bad'){
+      h+='<div class="fb bad">'+(LS.accent?'Almost. Check the accents.':'Not quite.')+'</div><div style="font-size:20px;margin:10px 0">'+lisDiff(it.es,LS.val)+'</div><div class="mu">'+show(it.de)+'</div>'+play
+       +'<div class="mu" style="margin:6px 0">'+(LS.again?(LS.accent?'Almost, check the accents and type it again.':'Look again and type it exactly.'):'Type the sentence once from the text above.')+'</div>'
+       +'<input id="lre" placeholder="Type it again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'+lisKeys('lre')+'<button class="btn" onclick="lisCheck()">Check</button>';
+    }else{
+      h+='<div class="fb ok">'+(LS.st==='ok'?'Correct.':'Good, now you have it.')+'</div><div style="font-size:20px;margin:10px 0">'+esc(it.es)+'</div><div class="mu">'+show(it.de)+'</div>'+play+'<button class="btn" onclick="lisNext()">'+(LS.i+1>=LS.n?'Finish':'Next')+'</button>';
+    }
+    return h+'<button class="btn sec" style="margin-top:14px" onclick="lisStop()">Stop</button></div>';
+  }
+  const av=lisItems().length,t=S.lis||[0,0];
+  const opt=(k,arr)=>arr.map(a=>'<option value="'+a[0]+'"'+(String(c[k])===String(a[0])?' selected':'')+'>'+a[1]+'</option>').join('');
+  return '<div class="card"><b>Listening</b><div class="mu" style="margin:6px 0 10px">The app reads a '+TL().n+' sentence aloud. You type what you hear. The text stays hidden until you answer. Play it up to three times, then check. If you get it wrong you see which words you missed and type the sentence once more.</div>'
+   +'<div class="mu" style="margin-bottom:4px">Sentences per round</div><select onchange="lisset(\'n\',this.value)">'+opt('n',[[5,'5'],[10,'10'],[15,'15'],[20,'20']])+'</select>'
+   +'<div class="mu" style="margin:12px 0 4px">Speaking speed</div><select onchange="lisset(\'sp\',this.value)">'+opt('sp',[['slow','Slow'],['normal','Normal'],['fast','Fast']])+'</select>'
+   +'<div class="mu" style="margin:12px 0 4px">Sentences from</div><select onchange="lisset(\'src\',this.value)">'+opt('src',[['both','Lessons and my cards'],['les','Lessons only'],['cards','My sentence cards only']])+'</select>'
+   +'<div class="mu" style="margin-top:12px">'+av+' sentences available'+(t[0]?' · '+t[0]+' answered, '+Math.round(t[1]/t[0]*100)+'% right first time':'')+'</div>'
+   +(av?'<button class="btn" onclick="lisStart()">Start</button>':'<div class="mu" style="margin-top:8px">No sentences for this choice yet. Sentence cards appear here once you have added course packs with full sentences.</div>')+'</div>';
+}
 function glHtml(){
   const cfg=glcfg(),T=glTopics();
   if(GL&&GL.st==='end'){
