@@ -213,7 +213,7 @@ let SYN={tok:'',gid:'',base:0},SY={st:'',msg:'',conf:null,busy:false,last:0},boo
 try{SYN.tok=localStorage.getItem(TK)||'';const o=JSON.parse(localStorage.getItem(SK)||'{}');SYN.gid=o.gid||'';SYN.base=o.base||0}catch(e){}
 function synSave(){try{localStorage.setItem(TK,SYN.tok);localStorage.setItem(SK,JSON.stringify({gid:SYN.gid,base:SYN.base}))}catch(e){}}
 // The Home Screen app can hold on to an old copy of this page. At startup it asks the server for the newest copy and offers an update.
-const BUILD='202612041335';
+const BUILD='202612041400';
 let UPD=false;
 async function checkUpdate(){
   try{
@@ -749,21 +749,44 @@ function qCard(){
   if(!q.length)return '<div class="mu" style="margin:-4px 0 14px">Tap Queue on any pack to pick what comes next. Without a queue, packs follow the course order.</div>';
   return '<div class="card"><b>Next up</b><div class="mu" style="margin-bottom:6px">Add the next pack takes these first, from the top.</div>'+q.map((id,i)=>'<div class="w" style="align-items:center"><div>'+(i+1)+'. '+esc(id)+'</div><div style="white-space:nowrap"><button class="e" style="font-size:16px" onclick="qMove('+i+',-1)">↑</button> <button class="e" style="font-size:16px" onclick="qMove('+i+',1)">↓</button> <button class="e" style="font-size:16px" onclick="qDel('+i+')">✕</button></div></div>').join('')+'</div>';
 }
-let cpv=null;
+let cpv=null,cshow=false;
+let cq='';
+const nz=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+// Search matches the unit name, the section names, and the words inside a pack.
+function cHit(u,p){
+  const t=cq.trim();if(!t)return true;
+  const q=nz(t);
+  if(nz(u.u).includes(q)||p.secs.some(x=>nz(x).includes(q)))return true;
+  if(q.length<2)return false;
+  const l=p.lines.find(x=>nz(x).includes(q));
+  return l?'Contains: '+l.split(/\s*;\s*/)[0]:false;
+}
+function cSearch(v){cq=v;const e=document.getElementById('clist');if(e)e.innerHTML=courseList()}
+function courseList(){
+  const srch=!!cq.trim();let h='';
+  COURSE.forEach((u,ui)=>{
+    const ps0=packs(u),nu=ps0.filter((p,pi)=>!packDone(u.u+' Pack '+(pi+1))).length;
+    if(srch?!ps0.some(p=>cHit(u,p)):(!cshow&&!nu))return;
+    h+='<div class="card"><b>'+esc(u.u)+'</b>'+(!srch&&!cshow&&nu<ps0.length?'<div class="mu">'+(ps0.length-nu)+' of '+ps0.length+' packs added</div>':'');
+    packs(u).forEach((p,pi)=>{
+      const done=packDone(u.u+' Pack '+(pi+1)),id=ui+'-'+pi,open=cpv===id;
+      const hit=cHit(u,p);if(!hit||(done&&!cshow&&!srch))return;
+      h+='<div class="w" id="pk-'+ui+'-'+pi+'"><div>Pack '+(pi+1)+'<div class="mu">'+esc(p.secs.join(', '))+' · '+p.lines.length+' words'+(typeof hit==='string'?'<br>'+esc(hit):'')+'</div></div><div style="white-space:nowrap"><button class="e" style="font-size:16px" onclick="cpv=\''+(open?'':id)+'\';render()">'+(open?'Hide':'Preview')+'</button> '+(done?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addPack('+ui+','+pi+')">Add</button> '+(qList().includes(u.u+' Pack '+(pi+1))?'<span class="mu">Queued</span>':'<button class="e" style="font-size:16px" onclick="qAdd('+ui+','+pi+')">Queue</button>'))+'</div></div>';
+      if(open){const have=new Set(S.cards.map(c=>clean(c.es).toLowerCase()));h+='<div style="padding:2px 0 10px">'+p.lines.map((l,wi)=>{const q=l.split(/\s*;\s*/),got=have.has(clean(q[0]).toLowerCase());return '<div class="w" style="padding:6px 0;align-items:center"><div><b>'+show(q[0])+'</b><div class="mu">'+show(q[1])+'</div></div><div style="white-space:nowrap">'+(got?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addWord('+ui+','+pi+','+wi+')">Add</button>')+'</div></div>'}).join('')+'</div>'}
+    });
+    h+='</div>';
+  });
+  if(srch&&!h)h='<div class="mu">No pack found for this search.</div>';
+  return h;
+}
 function courseView(){
   const box='<textarea id="ctext" style="min-height:150px" placeholder="Paste the course text here" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>';
   if(!COURSE.length)return '<h1>Course</h1><div class="card"><div class="mu" style="margin-bottom:10px">The course words are not part of this page. Paste your course text here once. It stays in this browser on this device.</div>'+box+'<button class="btn" onclick="saveCourse()">Save course text</button><div id="cmsg" class="mu" style="margin-top:8px"></div></div>';
   let n=0,pk=0;COURSE.forEach(u=>{const ps=packs(u);pk+=ps.length;ps.forEach(p=>n+=p.lines.length)});
   let h='<h1>Course</h1><div class="mu" style="margin-bottom:12px">'+n+' words in '+pk+' packs of about 20 words. Tap Add and the pack becomes a list. Its words wait in the queue and arrive at your daily pace. Tap Preview to add single words.</div><button class="btn" style="margin:0 0 14px" onclick="nextPack()">Add the next pack</button><button class="btn sec" style="margin:0 0 14px" onclick="goPack()">Jump to my current pack</button>'+qCard();
-  COURSE.forEach((u,ui)=>{
-    h+='<div class="card"><b>'+esc(u.u)+'</b>';
-    packs(u).forEach((p,pi)=>{
-      const done=packDone(u.u+' Pack '+(pi+1)),id=ui+'-'+pi,open=cpv===id;
-      h+='<div class="w" id="pk-'+ui+'-'+pi+'"><div>Pack '+(pi+1)+'<div class="mu">'+esc(p.secs.join(', '))+' · '+p.lines.length+' words</div></div><div style="white-space:nowrap"><button class="e" style="font-size:16px" onclick="cpv=\''+(open?'':id)+'\';render()">'+(open?'Hide':'Preview')+'</button> '+(done?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addPack('+ui+','+pi+')">Add</button> '+(qList().includes(u.u+' Pack '+(pi+1))?'<span class="mu">Queued</span>':'<button class="e" style="font-size:16px" onclick="qAdd('+ui+','+pi+')">Queue</button>'))+'</div></div>';
-      if(open){const have=new Set(S.cards.map(c=>clean(c.es).toLowerCase()));h+='<div style="padding:2px 0 10px">'+p.lines.map((l,wi)=>{const q=l.split(/\s*;\s*/),got=have.has(clean(q[0]).toLowerCase());return '<div class="w" style="padding:6px 0;align-items:center"><div><b>'+show(q[0])+'</b><div class="mu">'+show(q[1])+'</div></div><div style="white-space:nowrap">'+(got?'<span class="mu">Added</span>':'<button class="e" style="font-size:16px" onclick="addWord('+ui+','+pi+','+wi+')">Add</button>')+'</div></div>'}).join('')+'</div>'}
-    });
-    h+='</div>';
-  });
+  let nd=0;COURSE.forEach(u=>packs(u).forEach((p,pi)=>{if(packDone(u.u+' Pack '+(pi+1)))nd++}));
+  if(nd)h+='<div class="w" style="align-items:center;margin:-4px 0 12px"><div class="mu">'+nd+' added packs '+(cshow?'are shown':'are tucked away')+'</div><button class="e" style="font-size:16px" onclick="cshow=!cshow;render()">'+(cshow?'Hide added':'Show added')+'</button></div>';
+  h+='<input id="csearch" type="search" placeholder="Search packs or words" value="'+esc(cq)+'" oninput="cSearch(this.value)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin:0 0 12px"><div id="clist">'+courseList()+'</div>';
   h+='<div class="card"><div class="mu" style="margin-bottom:8px">Add more course text, or replace it. Lists you already added stay as they are.</div>'+box+'<button class="btn" onclick="addCourse()">Add to course text</button><button class="btn sec" onclick="saveCourse()">Replace course text</button><button class="btn sec" style="color:var(--bad);border-color:var(--bad)" onclick="removeCourse()">Remove course text</button><div id="cmsg" class="mu" style="margin-top:8px"></div></div>';
   return h;
 }
